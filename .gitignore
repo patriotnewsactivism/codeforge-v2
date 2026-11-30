@@ -5,3 +5,6 @@ dist
 .env*.local
 server/.build/
 server/data/
+
+# Old Convex deployment export (35 MB backup, kept on the Hermes disk only)
+convex-export.zip
