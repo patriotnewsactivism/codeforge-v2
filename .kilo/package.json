@@ -1,0 +1,9 @@
+{
+  "name": ".kilo",
+  "private": true,
+  "description": "CodeForge agent orchestrator and Docker sandbox workers (CommonJS)",
+  "type": "commonjs",
+  "dependencies": {
+    "@kilocode/plugin": "7.3.46"
+  }
+}
