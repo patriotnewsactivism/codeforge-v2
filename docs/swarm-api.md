@@ -505,7 +505,7 @@ The following routes are registered but are not part of the swarm API:
 | Method | Path               | Auth Required          | Description                      |
 | ------ | ------------------ | ---------------------- | -------------------------------- |
 | POST   | `/stripe/webhook`  | Stripe signature       | Stripe webhook handler           |
-| *      | Auth routes        | None                   | Registered by `@convex-dev/auth` |
+| *      | Auth routes        | None                   | Registered by the Docker backend (`server/functions/auth.ts`) |
 
 ---
 

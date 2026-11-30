@@ -1,5 +1,5 @@
-import { useConvexAuth, useQuery } from "convex/react";
-import { api } from "../../convex/_generated/api";
+import { useConvexAuth, useQuery } from "@/lib/api";
+import { api } from "@/lib/api.gen";
 
 export function useAuthToken() {
   const { isAuthenticated } = useConvexAuth();

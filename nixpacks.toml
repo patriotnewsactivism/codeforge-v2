@@ -6,7 +6,6 @@ cmds = ["npm install --legacy-peer-deps"]
 
 [phases.build]
 cmds = [
-  "npx convex codegen",
   "npx vite build"
 ]
 

@@ -26,9 +26,9 @@ if (-not (Test-Path .env.local)) {
   Write-Host "✓ .env.local already exists" -ForegroundColor Green
 }
 
-# Start Convex dev
+# Next steps
 Write-Host ""
-Write-Host "🔧 Starting Convex dev server..." -ForegroundColor Yellow
-Write-Host "   Press Ctrl+C to stop."
-Write-Host ""
-npx convex dev
+Write-Host "🔧 Backend: start the Docker stack (api + web):" -ForegroundColor Yellow
+Write-Host "   docker compose -f docker-compose.prod.yml up -d --build" -ForegroundColor Yellow
+Write-Host "   Or run the backend locally: node server/server.js" -ForegroundColor Yellow
+Write-Host "   Then start the Vite dev server: npm run dev" -ForegroundColor Yellow

@@ -7,11 +7,11 @@
  * Visual breakdown with bar charts.
  */
 
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/api";
 import { Activity, BarChart3, Cpu, DollarSign, TrendingUp } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
+import { api } from "@/lib/api.gen";
+import type { Id } from "@/lib/dataModel";
 
 interface CostDashboardProps {
   projectId: Id<"projects"> | null;

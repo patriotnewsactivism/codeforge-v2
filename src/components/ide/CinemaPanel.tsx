@@ -4,7 +4,7 @@
  * recorded as cinema frames. Real-time via Convex useQuery.
  */
 
-import { useAction, useQuery } from "convex/react";
+import { useAction, useQuery } from "@/lib/api";
 import {
   Brain,
   CheckCircle,
@@ -25,8 +25,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { Slider } from "@/components/ui/slider";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
+import { api } from "@/lib/api.gen";
+import type { Id } from "@/lib/dataModel";
 
 type CinemaFrame = {
   _id: Id<"cinemaFrames">;

@@ -1,5 +1,4 @@
-import { useAuthActions } from "@convex-dev/auth/react";
-import { useAction } from "convex/react";
+import { useAction, useAuthActions } from "@/lib/api";
 import { CheckCircle, ExternalLink, Github, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -13,7 +12,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
-import { api } from "../../../convex/_generated/api";
+import { api } from "@/lib/api.gen";
 
 export function GitHubConnectDialog({
   open,

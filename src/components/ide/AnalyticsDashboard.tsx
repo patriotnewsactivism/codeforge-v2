@@ -2,7 +2,7 @@
  * AnalyticsDashboard.tsx — CodeForge Analytics Dashboard
  * 8-panel analytics view powered by api.dashboard.getDashboard
  */
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/api";
 import {
   Activity,
   AlertTriangle,
@@ -21,8 +21,8 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
+import { api } from "@/lib/api.gen";
+import type { Id } from "@/lib/dataModel";
 
 // ── Mini bar component ────────────────────────────────────────────────────────
 function MiniBar({

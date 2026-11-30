@@ -7,13 +7,13 @@
  * Preserves directory structure.
  */
 
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/api";
 import { Check, Download, Loader2 } from "lucide-react";
 import { useCallback, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
+import { api } from "@/lib/api.gen";
+import type { Id } from "@/lib/dataModel";
 
 interface ExportButtonProps {
   projectId: Id<"projects"> | null;

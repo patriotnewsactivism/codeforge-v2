@@ -1,9 +1,9 @@
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/api";
 import { Brain } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
+import { api } from "@/lib/api.gen";
+import type { Id } from "@/lib/dataModel";
 
 interface ThoughtStreamProps {
   projectId: Id<"projects">;

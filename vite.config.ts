@@ -19,7 +19,6 @@ export default defineConfig({
           "vendor-monaco": ["@monaco-editor/react"],
           "vendor-charts": ["recharts"],
           "vendor-motion": ["framer-motion"],
-          "vendor-convex": ["convex"],
           "vendor-radix": [
             "@radix-ui/react-dialog",
             "@radix-ui/react-dropdown-menu",
@@ -36,7 +35,7 @@ export default defineConfig({
   },
   server: {
     // Cross-origin isolation so the in-browser WebContainer sandbox can run.
-    // `credentialless` (not require-corp) keeps Convex, auth, and cross-origin
+    // `credentialless` (not require-corp) keeps auth and cross-origin
     // images working in dev.
     headers: {
       "Cross-Origin-Opener-Policy": "same-origin",

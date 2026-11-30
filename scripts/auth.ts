@@ -317,12 +317,12 @@ export async function createPageHelper(): Promise<PageHelper> {
   return helper;
 }
 
-async function fetchConvexLogs(maxLines = 30): Promise<string> {
+async function fetchApiLogs(maxLines = 30): Promise<string> {
   return new Promise(resolve => {
     const logs: string[] = [];
     const proc = spawn(
-      "bunx",
-      ["convex", "logs", "--history", String(maxLines), "--success"],
+      "docker",
+      ["compose", "-f", "docker-compose.prod.yml", "logs", "--tail", String(maxLines), "api"],
       {
         stdio: ["ignore", "pipe", "pipe"],
         cwd: `${dirname(fileURLToPath(import.meta.url))}/..`,
@@ -332,7 +332,7 @@ async function fetchConvexLogs(maxLines = 30): Promise<string> {
     proc.stdout.on("data", (data: Buffer) => {
       const text = data.toString();
       for (const line of text.split("\n")) {
-        if (line.trim() && !line.startsWith("Watching logs")) {
+        if (line.trim()) {
           logs.push(line);
         }
       }
@@ -340,12 +340,7 @@ async function fetchConvexLogs(maxLines = 30): Promise<string> {
 
     proc.stderr.on("data", (data: Buffer) => {
       const text = data.toString();
-      if (
-        !text.includes("WebSocket") &&
-        !text.includes("Attempting reconnect")
-      ) {
-        logs.push(`[stderr] ${text.trim()}`);
-      }
+      if (text.trim()) logs.push(`[stderr] ${text.trim()}`);
     });
 
     const timeout = setTimeout(() => {
@@ -360,7 +355,7 @@ async function fetchConvexLogs(maxLines = 30): Promise<string> {
 
     proc.on("error", () => {
       clearTimeout(timeout);
-      resolve("(Failed to fetch Convex logs)");
+      resolve("(Failed to fetch backend logs)");
     });
   });
 }
@@ -384,10 +379,10 @@ export async function runTest(
       await helper.screenshot(`error-${Date.now()}.png`);
       await helper.printDebugInfo();
 
-      console.log("\n🔧 Convex Backend Logs:");
+      console.log("\n🔧 Docker Backend Logs (api service):");
       console.log("─".repeat(60));
-      const convexLogs = await fetchConvexLogs();
-      console.log(convexLogs);
+      const apiLogs = await fetchApiLogs();
+      console.log(apiLogs);
       console.log("─".repeat(60));
     } catch (debugError) {
       console.error("Failed to capture debug info:", debugError);

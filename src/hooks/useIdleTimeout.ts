@@ -1,4 +1,4 @@
-import { useAuthActions } from "@convex-dev/auth/react";
+import { useAuthActions } from "@/lib/api";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
 

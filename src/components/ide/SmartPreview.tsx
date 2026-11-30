@@ -18,7 +18,7 @@ import {
 } from "@/lib/runtime/types";
 import { WebContainerRuntime } from "@/lib/runtime/webcontainer";
 import { cn } from "@/lib/utils";
-import type { Doc } from "../../../convex/_generated/dataModel";
+import type { Doc } from "@/lib/dataModel";
 import { InteractiveTerminal } from "./InteractiveTerminal";
 import { LivePreview } from "./LivePreview";
 

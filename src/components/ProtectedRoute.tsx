@@ -1,7 +1,7 @@
-import { useConvexAuth, useQuery } from "convex/react";
+import { useConvexAuth, useQuery } from "@/lib/api";
 import { useEffect, useRef, useState } from "react";
 import { Navigate, Outlet, useLocation } from "react-router-dom";
-import { api } from "../../convex/_generated/api";
+import { api } from "@/lib/api.gen";
 import {
   Sidebar,
   SidebarContent,
