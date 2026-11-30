@@ -14,3 +14,5 @@ screenshots
 docs
 *.md
 !README.md
+server/data/
+server/.build/
