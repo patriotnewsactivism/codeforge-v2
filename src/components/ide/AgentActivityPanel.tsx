@@ -64,7 +64,7 @@ const AGENT_COLORS: Record<
 const AGENT_PERMISSIONS: Record<string, string> = {
   orchestrator: "Read-only • Orchestrator",
   frontend: "Read/Write • src/components",
-  backend: "Read/Write • convex/",
+  backend: "Read/Write • server/",
   devops: "Execute • Deployments",
 };
 

@@ -491,7 +491,7 @@ export function MissionControlPage() {
 
   const integrations = [
     { name: "GitHub", icon: "🐙", connected: true },
-    { name: "Convex", icon: "🟣", connected: true },
+    { name: "Docker", icon: "🐳", connected: true },
     { name: "Vercel", icon: "▲", connected: isShipped },
     { name: "Stripe", icon: "💳", connected: false },
   ];

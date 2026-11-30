@@ -79,7 +79,7 @@ export function PublishButton({
       const message = e instanceof Error ? e.message : "Unknown error";
       toast.error("Couldn't publish", {
         description: /VERCEL_TOKEN/.test(message)
-          ? "Set VERCEL_TOKEN in your Convex environment to publish."
+          ? "Set VERCEL_TOKEN in your server environment to publish."
           : message,
       });
     }
