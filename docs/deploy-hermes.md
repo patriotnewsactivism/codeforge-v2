@@ -107,36 +107,44 @@ Troubleshooting:
 - **502 from Caddy** — the `web` container is down or unhealthy:
   `docker compose -f docker-compose.prod.yml ps web` and its logs.
 
-### Existing Caddy on the host (current Hermes setup)
+### Existing Caddy (current Hermes setup)
 
-Hermes already runs Caddy on the host, so do **not** start the bundled one —
-leave `--profile tls` off or the two fight over ports 80/443. The host Caddy
+Hermes already runs Caddy in its own container, so do **not** start the bundled
+one — leave `--profile tls` off or the two fight over ports 80/443. That Caddy
 terminates TLS and forwards to the web container:
 
-- Keep the web port published (`WEB_BIND=0.0.0.0`, the default) so a host Caddy
-  can reach `127.0.0.1:3000`. Do not open 3000 in the Contabo firewall — only
-  80/443 are public.
-- If the host Caddy is itself a container, target the published port via
-  `host.docker.internal:3000` (add
-  `extra_hosts: ["host.docker.internal:host-gateway"]`) instead of
-  `127.0.0.1:3000`.
+- Keep the web port published (`WEB_BIND=0.0.0.0`, the default) so the Caddy
+  container can reach it through the host gateway. Do not open 3000 in the
+  Contabo firewall — only 80/443 are public.
+- From a bridge-network Caddy, proxy to `host.docker.internal:3000` (that
+  container needs `extra_hosts: ["host.docker.internal:host-gateway"]`), or to
+  the app container name on a shared network. `127.0.0.1:3000` inside the Caddy
+  container is Caddy itself and will not reach the app.
 
-Host Caddyfile block:
+Caddyfile block:
 
 ```
 code.donmatthews.live {
 	encode zstd gzip
 	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
-	reverse_proxy 127.0.0.1:3000
+	reverse_proxy host.docker.internal:3000
 }
 ```
 
+There is **no** `caddy` systemd unit on Hermes, so `systemctl reload caddy`
+does nothing. Validate and reload the container instead:
+
+```sh
+docker exec <caddy-container> caddy validate --config /etc/caddy/Caddyfile
+docker exec <caddy-container> caddy reload --config /etc/caddy/Caddyfile
+docker logs --tail 50 <caddy-container>   # watch for "certificate obtained"
+```
+
 Caddy issues the certificate by itself once DNS points at the VPS and the site
-block is loaded — the container does not need to be up first, and failed
+block is loaded — the app container does not need to be up first, and failed
 issuance is retried automatically. A `tlsv1 alert internal error` on 443 means
-Caddy has no certificate for that name yet; watch for `obtaining certificate`
-in `journalctl -u caddy -n 50` (or `docker logs <caddy>`). Leave the nginx
-COOP/COEP headers alone — they pass through Caddy untouched.
+Caddy has no certificate for that name yet. Leave the nginx COOP/COEP headers
+alone — they pass through Caddy untouched.
 
 ## 4. Verify the deployment
 
