@@ -13,3 +13,4 @@ import "./auth.test.mjs";
 import "./http.test.mjs";
 import "./preview.test.mjs";
 import "./sse.test.mjs";
+import "./relay.test.mjs";

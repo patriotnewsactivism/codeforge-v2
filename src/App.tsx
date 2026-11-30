@@ -42,6 +42,9 @@ const MissionControlPage = lazy(() =>
     default: m.MissionControlPage,
   })),
 );
+const RelayPage = lazy(() =>
+  import("./pages/RelayPage").then(m => ({ default: m.RelayPage })),
+);
 
 // Simple full-screen loading spinner for lazy pages
 function PageLoader() {
@@ -74,6 +77,7 @@ function App() {
             <Route element={<ProtectedRoute />}>
               <Route element={<AppLayout />}>
                 <Route path="/dashboard" element={<DashboardPage />} />
+                <Route path="/relay" element={<RelayPage />} />
                 <Route path="/settings" element={<SettingsPage />} />
               </Route>
               {/* IDE page - full screen, no sidebar */}

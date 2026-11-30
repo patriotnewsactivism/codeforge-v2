@@ -88,3 +88,39 @@ node --test server/test/                   # node:test suite
 ## Docker
 
 Build only (from the repo root): `docker build -f server/Dockerfile -t codeforge-v2-backend .`
+
+## Relay (model-to-model)
+
+`functions/relay.ts` — one goal in, models hand it between each other until
+it is done. Spec: `~/workspace/codeforge-relay/relay-spec.md`. UI: `/relay`.
+
+- Deterministic router: cheapest eligible model by capability tags +
+  permission scopes (ties: stronger tier, then model id). Workers first;
+  judges only for supervision needs or when no worker can serve the tag.
+- Hard stops: 10 hops, $2.00/run cost cap (configurable per run, > 0),
+  loop detection (repeated question key, or summary unchanged across two
+  hops), 30-min wall clock. Runs start `read` scope only; `write` / `exec` /
+  `git-push` / `deploy` pause the run for per-run user approval.
+- Keys: BYOK from `userApiKeys` first; platform env key only as a fallback
+  for $0-cost models. Judges fire only on paid tiers (pro/power/lifetime/
+  founder) and only when a real paid API key exists — a ChatGPT or Grok
+  subscription is not an API key. No Base44 channel exists; Relay runs on
+  CodeForge's own models.
+- Launch lineup (verified live Nov. 30, 2026 — the OpenRouter `:free`
+  catalog rotates; `ensureRegistry` drops dead rows and adds missing
+  defaults on read): workers `or-nemotron-3-ultra-free`,
+  `or-flint-free` (both $0 via `OPENROUTER_API_KEY`); judges `gpt-4o`,
+  `grok-4` (registered, unreachable until `OPENAI_API_KEY` / `XAI_API_KEY`
+  lands — note `GROK_API_KEY` / `GROK_ENDPOINT` are not wired to xAI).
+- Tables: `relayRuns`, `relayHops`, `relayArtifacts`, `relayEvents`,
+  `relayModels` (admin-editable via `relay.upsertModel`, founder only).
+- Runs execute synchronously in the `relay.runRelay` action; every hop is
+  persisted as it completes and broadcast over SSE, so the UI polls the
+  run record and survives a dropped connection.
+
+Regenerate the client/server registries after touching `functions/`:
+
+```sh
+node scripts/generate-api-registry.mjs     # server/functions/_generated/api.ts
+node scripts/generate-api.mjs              # src/lib/api.gen.ts
+```

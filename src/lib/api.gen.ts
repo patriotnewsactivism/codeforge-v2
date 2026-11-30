@@ -4,8 +4,8 @@
  *
  * Same module/function shape as the original generated 'api' object, so existing
  * call sites keep working. Each leaf is a FunctionRef { kind, module, name }
- * understood by the hooks in ./api. 362 functions across 61 modules.
- * Includes 65 internal* functions and 1 httpAction handler(s)
+ * understood by the hooks in ./api. 376 functions across 62 modules.
+ * Includes 70 internal* functions and 1 httpAction handler(s)
  * (same as the original api object); the server rejects internal calls from the
  * client, and httpAction leaves are HTTP handlers, not callable functions.
  *
@@ -371,6 +371,22 @@ export const api = {
     tickMonitorAndHeal: { kind: "action", module: "reflection", name: "tickMonitorAndHeal" },
     tickNightlyReflection: { kind: "action", module: "reflection", name: "tickNightlyReflection" },
     tickWeeklyStrategy: { kind: "action", module: "reflection", name: "tickWeeklyStrategy" },
+  },
+  relay: {
+    approveScope: { kind: "mutation", module: "relay", name: "approveScope" },
+    denyScope: { kind: "mutation", module: "relay", name: "denyScope" },
+    getRun: { kind: "query", module: "relay", name: "getRun" },
+    getRunDoc: { kind: "query", module: "relay", name: "getRunDoc" },
+    listModels: { kind: "query", module: "relay", name: "listModels" },
+    listRuns: { kind: "query", module: "relay", name: "listRuns" },
+    recordArtifact: { kind: "mutation", module: "relay", name: "recordArtifact" },
+    recordEvent: { kind: "mutation", module: "relay", name: "recordEvent" },
+    recordHop: { kind: "mutation", module: "relay", name: "recordHop" },
+    runRelay: { kind: "action", module: "relay", name: "runRelay" },
+    startRun: { kind: "mutation", module: "relay", name: "startRun" },
+    stopRun: { kind: "mutation", module: "relay", name: "stopRun" },
+    updateRun: { kind: "mutation", module: "relay", name: "updateRun" },
+    upsertModel: { kind: "mutation", module: "relay", name: "upsertModel" },
   },
   repoImport: {
     getImportJob: { kind: "query", module: "repoImport", name: "getImportJob" },

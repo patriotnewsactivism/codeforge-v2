@@ -327,25 +327,33 @@ export const MODELS: Record<string, ModelConfig> = {
   // stays retired. Re-verified live against openrouter.ai/api/v1/models --
   // the free catalog changed since these were last used, old devstral/
   // qwen-coder/llama-3.3-70b :free ids are gone.
-  "or-gpt-oss-20b-free": {
-    id: "or-gpt-oss-20b-free",
-    name: "GPT-OSS 20B (OpenRouter Free)",
+  // OpenRouter :free catalog rotated AGAIN — 2026-11-30 both ids above
+  // 404'd live ("This model is unavailable for free"). Removed per
+  // "remove models that keep returning errors, get them out." The two
+  // replacements below were verified live 2026-11-30 with real
+  // completions against openrouter.ai/api/v1/chat/completions using this
+  // deployment's OPENROUTER_API_KEY. Gemma 4 :free 402s (Google prepay
+  // credits depleted) and the Nemotron reasoning :free models return
+  // content:null at small max_tokens — not used.
+  "or-nemotron-3-ultra-free": {
+    id: "or-nemotron-3-ultra-free",
+    name: "Nemotron 3 Ultra 550B (OpenRouter Free)",
     provider: "openrouter",
-    apiModel: "openai/gpt-oss-20b:free",
-    inputCostPer1M: 0,
-    outputCostPer1M: 0,
-    maxTokens: 8192,
-    tier: "fast",
-  },
-  "or-nemotron-3-super-free": {
-    id: "or-nemotron-3-super-free",
-    name: "Nemotron 3 Super 120B (OpenRouter Free)",
-    provider: "openrouter",
-    apiModel: "nvidia/nemotron-3-super-120b-a12b:free",
+    apiModel: "nvidia/nemotron-3-ultra-550b-a55b:free",
     inputCostPer1M: 0,
     outputCostPer1M: 0,
     maxTokens: 8192,
     tier: "strong",
+  },
+  "or-flint-free": {
+    id: "or-flint-free",
+    name: "Flint v1.0 (OpenRouter Free)",
+    provider: "openrouter",
+    apiModel: "recursive/flint-v1.0:free",
+    inputCostPer1M: 0,
+    outputCostPer1M: 0,
+    maxTokens: 8192,
+    tier: "balanced",
   },
   "kilocode-qwen3-coder": {
     id: "kilocode-qwen3-coder",
@@ -877,8 +885,8 @@ export async function callAIWithFallback(
     "github-gpt-4.1",
     "github-codestral",
     "github-llama-4-maverick",
-    "or-gpt-oss-20b-free",
-    "or-nemotron-3-super-free",
+    "or-nemotron-3-ultra-free",
+    "or-flint-free",
     // Paid last resort — only reached once every free option above has
     // failed; each is a no-op if its API key isn't configured (kimi-k2 and
     // gpt-4o-mini have no key configured on this deployment at all, so they

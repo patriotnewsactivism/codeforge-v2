@@ -1,5 +1,10 @@
-import { useAuthActions } from "@/lib/api";
-import { Code2, LayoutDashboard, LogOut, Settings } from "lucide-react";
+import {
+  ArrowRightLeft,
+  Code2,
+  LayoutDashboard,
+  LogOut,
+  Settings,
+} from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import {
   Sidebar,
@@ -10,6 +15,7 @@ import {
   SidebarMenuButton,
   SidebarMenuItem,
 } from "@/components/ui/sidebar";
+import { useAuthActions } from "@/lib/api";
 import { APP_NAME } from "@/lib/constants";
 
 export function AppSidebar() {
@@ -18,6 +24,7 @@ export function AppSidebar() {
 
   const navItems = [
     { icon: LayoutDashboard, label: "Dashboard", href: "/dashboard" },
+    { icon: ArrowRightLeft, label: "Relay", href: "/relay" },
     { icon: Settings, label: "Settings", href: "/settings" },
   ];
 
