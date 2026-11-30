@@ -7,6 +7,14 @@ AI-powered coding platform with multi-model chat, live in-browser preview, multi
 - **Live:** [code.donmatthews.live](https://code.donmatthews.live) (also aliased at codeforge-v2.vercel.app)
 - **Architecture reference:** see `PROJECT_CHAPTERS.md` for a full file-by-file map of every subsystem (auth, projects, file system/editor, AI chat, multi-agent build loop, deployment, billing, etc.)
 
+## Pricing
+
+- **Free — $0, forever.** Generous free tier: the quick relay debate runs on free models, so you can see it work at zero cost.
+- **Pro — $20/mo.** Unlocks the ChatGPT and Grok judge models, plus more builds and relay runs.
+- **Power — $50/mo.** Heavy-use tier.
+
+See `src/pages/PricingPage.tsx` for the live pricing page. Checkout requires Stripe keys in the server environment (`STRIPE_SECRET_KEY`, `STRIPE_PUBLISHABLE_KEY`, `STRIPE_WEBHOOK_SECRET`).
+
 ## Development
 
 ```bash
@@ -22,4 +30,4 @@ The backend is the `api` service in `docker-compose.prod.yml` (`server/server.js
 
 ## BYOK (Bring Your Own Key)
 
-Lifetime-plan users supply their own AI provider API keys instead of using the platform's shared keys. See `BYOK_IMPLEMENTATION.md` for the full design, and `server/functions/apiKeys.ts` for the implementation (key validation, obfuscated storage, per-provider routing).
+Grandfathered Lifetime/Founder users supply their own AI provider API keys instead of using the platform's shared keys. Lifetime is no longer sold — new users choose Free, Pro, or Power (see Pricing above). See `BYOK_IMPLEMENTATION.md` for the full design, and `server/functions/apiKeys.ts` for the implementation (key validation, obfuscated storage, per-provider routing).

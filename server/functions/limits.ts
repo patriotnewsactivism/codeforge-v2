@@ -13,7 +13,9 @@ import { action, mutation, query } from "./_generated/server";
 // ─── PLAN DEFINITIONS ────────────────────────────────────────────────────────
 // These are the source of truth — UI and enforcement both read from here.
 
-export type PlanKey = "free" | "weekly" | "monthly" | "lifetime" | "founder";
+export type PlanKey = "free" | "pro" | "power" | "lifetime" | "founder";
+// "lifetime" and "founder" are grandfathered: existing buyers keep them;
+// they are no longer sold. New sales are free / pro / power only.
 
 // Founder accounts bypass all plan limits. Add emails here.
 const FOUNDER_EMAILS = new Set(["patriotnewsactivism@gmail.com"]);
@@ -69,33 +71,18 @@ export const PLAN_LIMITS: Record<PlanKey, PlanLimits> = {
       "Community support",
     ],
   },
-  weekly: {
-    aiRequestsPerDay: 250,
-    missionsPerDay: 20,
-    maxConcurrentAgents: 5,
-    maxSpawnDepth: 3, // 3^3 = up to 27 agents in a mission
-    maxSpawnsPerMission: 30,
-    maxProjects: 15,
-    hardCapUsdMonthly: 6.0, // $9.99 revenue, $6 max compute = guaranteed profit
-    includedComputeUsd: 5.0,
-    features: [
-      "250 AI requests / day",
-      "20 missions / day",
-      "5 concurrent agents",
-      "Spawn depth: 3 (up to 27 agents per mission)",
-      "15 projects",
-      "$5 compute / week included",
-      "Priority support",
-    ],
-  },
-  monthly: {
+  // Pro allowances CARRIED OVER from the retired Monthly Pro plan ($29.99/mo).
+  // No final numbers were specified for Pro — Matthew to confirm. NOTE: the
+  // $18/mo compute cap against $20/mo revenue leaves almost no margin; the
+  // cap must be reviewed before Pro is sold at scale.
+  pro: {
     aiRequestsPerDay: 600,
     missionsPerDay: 60,
     maxConcurrentAgents: 12,
     maxSpawnDepth: 4, // 4^4 = up to 256 agents in a cascade
     maxSpawnsPerMission: 80,
     maxProjects: 30,
-    hardCapUsdMonthly: 18.0, // $29.99 revenue, $18 max compute = >40% margin
+    hardCapUsdMonthly: 18.0, // carried over from Monthly Pro — review vs $20 revenue
     includedComputeUsd: 15.0,
     features: [
       "600 AI requests / day",
@@ -108,6 +95,30 @@ export const PLAN_LIMITS: Record<PlanKey, PlanLimits> = {
       "Early feature access",
     ],
   },
+  // Power allowances CARRIED OVER from the retired Founder/Lifetime plan.
+  // No final numbers were specified for Power — Matthew to confirm. NOTE:
+  // the $50/mo compute cap equals the $50/mo price, leaving no margin; the
+  // cap must be reviewed before Power is sold at scale.
+  power: {
+    aiRequestsPerDay: 1500,
+    missionsPerDay: 150,
+    maxConcurrentAgents: 32,
+    maxSpawnDepth: 5, // 5^5 = up to 3125 agents — insane parallelism
+    maxSpawnsPerMission: 250,
+    maxProjects: 200,
+    hardCapUsdMonthly: 50.0, // carried over from Lifetime — review vs $50/mo revenue
+    includedComputeUsd: 50.0,
+    features: [
+      "1,500 AI requests / day",
+      "150 missions / day",
+      "32 concurrent agents",
+      "Spawn depth: 5 (up to 3,125 agents!!)",
+      "200 projects",
+      "$50 compute / month included",
+      "VIP support & Discord",
+    ],
+  },
+  // Grandfathered: existing Lifetime/Founder buyers keep these limits forever.
   lifetime: {
     aiRequestsPerDay: 1500,
     missionsPerDay: 150,
@@ -249,7 +260,7 @@ export const checkCanRun = query({
             allowed: false,
             reason: `Daily AI request limit reached (${limits.aiRequestsPerDay}/day on ${plan} plan). Resets midnight UTC.`,
             upgradeHint:
-              plan !== "lifetime"
+              plan !== "lifetime" && plan !== "power"
                 ? "Upgrade for more requests per day."
                 : undefined,
           };
@@ -261,7 +272,9 @@ export const checkCanRun = query({
             allowed: false,
             reason: `Daily mission limit reached (${limits.missionsPerDay}/day on ${plan} plan). Resets midnight UTC.`,
             upgradeHint:
-              plan !== "lifetime" ? "Upgrade to run more missions." : undefined,
+              plan !== "lifetime" && plan !== "power"
+                ? "Upgrade to run more missions."
+                : undefined,
           };
         }
         break;

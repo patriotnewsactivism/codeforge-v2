@@ -1,3 +1,5 @@
+> SUPERSEDED — Nov. 30, 2026. The Lifetime/Founder $420 plan is grandfathered (existing buyers keep BYOK access) and no longer sold. Current tiers are Free $0, Pro $20/mo, Power $50/mo (see `src/pages/PricingPage.tsx`). The BYOK copy below is kept for reference for existing Lifetime users only.
+
 # Pricing Page Copy Updates — BYOK Distinction
 
 ## PricingPage.tsx — Lifetime card changes

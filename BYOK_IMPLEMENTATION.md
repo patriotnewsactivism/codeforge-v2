@@ -1,3 +1,5 @@
+> NOTE (Nov. 30, 2026): Lifetime/Founder is grandfathered — existing buyers keep BYOK access, but it is no longer sold. New users choose Free $0, Pro $20/mo, or Power $50/mo. The steps below still describe how BYOK works for existing Lifetime users.
+
 # CodeForge v2 — BYOK Implementation Guide
 ## Complete step-by-step to ship the Lifetime BYOK feature
 

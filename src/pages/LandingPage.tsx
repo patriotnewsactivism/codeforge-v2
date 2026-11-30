@@ -1,4 +1,3 @@
-import { useConvexAuth } from "@/lib/api";
 import {
   AnimatePresence,
   motion,
@@ -34,6 +33,7 @@ import {
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { useConvexAuth } from "@/lib/api";
 
 // ─── ANIMATED TYPING EFFECT ───────────────────────────────────────────────────
 
@@ -924,8 +924,8 @@ export function LandingPage() {
               </Button>
             </div>
             <p className="text-xs text-muted-foreground/50 mt-6">
-              Lifetime plan is Bring Your Own Key — supply your AI provider API
-              key and we'll never charge you for compute.
+              Free forever — relay debates run on free models. Pro unlocks the
+              ChatGPT and Grok judges.
             </p>
           </FadeInSection>
         </div>

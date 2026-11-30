@@ -280,7 +280,7 @@
 | `convex/schema.ts` | `subscriptions` table: planKey, stripeCustomerId, status, dates |
 
 **Key Concepts:**
-- Plans: Free, Weekly, Monthly, Lifetime
+- Plans: Free, Pro, Power (Lifetime/Founder grandfathered for existing buyers)
 - Stripe Checkout for payment flow
 - Webhook handling for subscription lifecycle events (created, updated, cancelled)
 - Plan enforcement at the API level

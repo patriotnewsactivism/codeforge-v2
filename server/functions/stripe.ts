@@ -13,9 +13,17 @@ import { action, httpAction, mutation, query } from "./_generated/server";
 
 const APP_URL = process.env.APP_URL ?? "https://code.donmatthews.live";
 
+// Live Stripe prices (Don Matthews account, livemode). Created 2026-11-30:
+//   Pro $20/mo   — price_1UhcyRQ0kL4fqwcWZuVGaElF   (product prod_Vj58YsaEEowJST)
+//   Power $50/mo — price_1UhcyqQ0kL4fqwcW2Mkyy5gl (product prod_Vj58LxioS13r1q)
+// The old weekly/monthly price IDs do not exist in this Stripe account
+// (verified: the account held zero prices before these were created).
+// Lifetime/Founder is grandfathered — existing buyers keep access; it is no
+// longer sold, so it is not in PLAN_PRICES. Its PRICE_TO_PLAN entry only
+// resolves legacy webhook events, should any ever arrive.
 const PRICE_TO_PLAN: Record<string, string> = {
-  price_1TT78bDmDTj65rCTbextWLwt: "weekly",
-  price_1TT78cDmDTj65rCTxe6Beytp: "monthly",
+  price_1UhcyRQ0kL4fqwcWZuVGaElF: "pro",
+  price_1UhcyqQ0kL4fqwcW2Mkyy5gl: "power",
   price_1TT8YfDmDTj65rCTwMQkha7J: "lifetime",
 };
 
@@ -23,9 +31,8 @@ const PLAN_PRICES: Record<
   string,
   { priceId: string; mode: "subscription" | "payment" }
 > = {
-  weekly: { priceId: "price_1TT78bDmDTj65rCTbextWLwt", mode: "subscription" },
-  monthly: { priceId: "price_1TT78cDmDTj65rCTxe6Beytp", mode: "subscription" },
-  lifetime: { priceId: "price_1TT8YfDmDTj65rCTwMQkha7J", mode: "payment" },
+  pro: { priceId: "price_1UhcyRQ0kL4fqwcWZuVGaElF", mode: "subscription" },
+  power: { priceId: "price_1UhcyqQ0kL4fqwcW2Mkyy5gl", mode: "subscription" },
 };
 
 // ────────────────────────────────────────────────────────────────────────────
@@ -34,11 +41,7 @@ const PLAN_PRICES: Record<
 
 export const createCheckoutSession = action({
   args: {
-    plan: v.union(
-      v.literal("weekly"),
-      v.literal("monthly"),
-      v.literal("lifetime"),
-    ),
+    plan: v.union(v.literal("pro"), v.literal("power")),
     userId: v.optional(v.string()),
     email: v.optional(v.string()),
   },
@@ -116,7 +119,7 @@ export const stripeWebhook = httpAction(async (ctx, req) => {
     switch (event.type) {
       case "checkout.session.completed": {
         const userId = obj.metadata?.userId as any;
-        const planKey = (obj.metadata?.plan as string) ?? "monthly";
+        const planKey = (obj.metadata?.plan as string) ?? "pro";
         if (!userId) {
           console.warn("No userId in metadata");
           break;
@@ -143,9 +146,7 @@ export const stripeWebhook = httpAction(async (ctx, req) => {
           | number
           | undefined;
         const priceId = obj.lines?.data?.[0]?.price?.id as string | undefined;
-        const planKey = priceId
-          ? (PRICE_TO_PLAN[priceId] ?? "monthly")
-          : "monthly";
+        const planKey = priceId ? (PRICE_TO_PLAN[priceId] ?? "pro") : "pro";
 
         const existingSub = await ctx.runQuery(api.stripe.getSubByCustomerId, {
           customerId,

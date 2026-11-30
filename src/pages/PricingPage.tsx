@@ -1,9 +1,7 @@
-import { useAction, useConvexAuth, useQuery } from "@/lib/api";
 import {
   ArrowRight,
   Bot,
   Check,
-  Clock,
   Crown,
   GitBranch,
   Infinity as InfinityIcon,
@@ -15,8 +13,9 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { cn } from "@/lib/utils";
+import { useAction, useConvexAuth, useQuery } from "@/lib/api";
 import { api } from "@/lib/api.gen";
+import { cn } from "@/lib/utils";
 
 // ── Spawn visualizer: animates agent tree expanding ──────────────────────────
 function SpawnTree({
@@ -87,17 +86,20 @@ const PLANS = [
     iconColor: "text-muted-foreground",
     cardClass: "border-border bg-card",
     headerClass: "bg-card",
-    badge: null,
+    badge: "Generous free tier",
     spawnDepth: 1,
     spawnTotal: 3,
     agentLabel: "3 agents max",
     features: [
+      {
+        text: "Relay debate on free models — quick, time-boxed passes",
+        locked: false,
+      },
       { text: "15 AI requests / day", locked: false },
       { text: "2 missions / day", locked: false },
-      { text: "1 agent at a time", locked: false },
-      { text: "Spawn depth: 1 (3 agents)", locked: false },
       { text: "2 projects", locked: false },
       { text: "Community support", locked: false },
+      { text: "ChatGPT + Grok judges", locked: true },
       { text: "Parallel agent swarms", locked: true },
       { text: "Deep recursive spawning", locked: true },
     ],
@@ -106,36 +108,9 @@ const PLANS = [
     stripePlan: null,
   },
   {
-    key: "weekly" as const,
-    name: "Weekly Boost",
-    price: "$9.99",
-    period: "/ week",
-    icon: Clock,
-    iconColor: "text-blue-400",
-    cardClass: "border-blue-500/40 bg-card",
-    headerClass: "bg-blue-500/5",
-    badge: null,
-    spawnDepth: 3,
-    spawnTotal: 30,
-    agentLabel: "Up to 30 agents / mission",
-    features: [
-      { text: "250 AI requests / day", locked: false },
-      { text: "20 missions / day", locked: false },
-      { text: "5 concurrent agents", locked: false },
-      { text: "Spawn depth: 3 (up to 30 agents)", locked: false },
-      { text: "15 projects", locked: false },
-      { text: "$5 compute / week included", locked: false },
-      { text: "Priority support", locked: false },
-      { text: "Deep recursive spawning", locked: true },
-    ],
-    cta: "Start Weekly",
-    ctaClass: "bg-blue-600 text-white hover:bg-blue-500",
-    stripePlan: "weekly" as const,
-  },
-  {
-    key: "monthly" as const,
-    name: "Monthly Pro",
-    price: "$29.99",
+    key: "pro" as const,
+    name: "Pro",
+    price: "$20",
     period: "/ month",
     icon: Zap,
     iconColor: "text-violet-400",
@@ -146,51 +121,39 @@ const PLANS = [
     spawnTotal: 80,
     agentLabel: "Up to 80 agents / mission",
     features: [
-      { text: "600 AI requests / day", locked: false },
-      { text: "60 missions / day", locked: false },
-      { text: "12 concurrent agents", locked: false },
-      { text: "Spawn depth: 4 (up to 80 agents!)", locked: false },
-      { text: "30 projects", locked: false },
-      { text: "$15 compute / month included", locked: false },
+      { text: "Everything in Free", locked: false },
+      { text: "ChatGPT + Grok judge models", locked: false },
+      { text: "More builds and relay runs", locked: false },
       { text: "Priority support", locked: false },
       { text: "Early feature access", locked: false },
     ],
     cta: "Go Pro",
     ctaClass: "bg-violet-600 text-white hover:bg-violet-500",
-    stripePlan: "monthly" as const,
+    stripePlan: "pro" as const,
   },
   {
-    key: "lifetime" as const,
-    name: "Founder",
-    price: "$420",
-    period: "one-time",
+    key: "power" as const,
+    name: "Power",
+    price: "$50",
+    period: "/ month",
     icon: Crown,
     iconColor: "text-amber-400",
     cardClass: "border-amber-500/60 bg-card ring-1 ring-amber-500/20",
     headerClass: "bg-amber-500/10",
-    badge: "First 50 Only",
+    badge: null,
     spawnDepth: 5,
     spawnTotal: 250,
     agentLabel: "Up to 250 agents / mission",
     features: [
-      { text: "1,500 AI requests / day", locked: false },
-      { text: "150 missions / day", locked: false },
-      { text: "32 concurrent agents", locked: false },
-      { text: "Spawn depth: 5 (up to 250 agents!!!)", locked: false },
-      { text: "200 projects", locked: false },
-      {
-        text: "Bring Your Own Key (BYOK) — use your own AI credits",
-        locked: false,
-      },
-      { text: "No API compute charges from CodeForge", locked: false },
-      { text: "VIP Discord + direct support", locked: false },
-      { text: "All future features, forever", locked: false },
-      { text: "Founder badge on profile", locked: false },
+      { text: "Everything in Pro", locked: false },
+      { text: "Heavy-use allowances for builds and relay runs", locked: false },
+      { text: "Highest spawn depth and concurrency", locked: false },
+      { text: "VIP support", locked: false },
     ],
-    cta: "Become a Founder",
+    cta: "Go Power",
     ctaClass:
       "bg-gradient-to-r from-amber-500 to-orange-500 text-white hover:from-amber-400 hover:to-orange-400",
-    stripePlan: "lifetime" as const,
+    stripePlan: "power" as const,
   },
 ];
 
@@ -203,7 +166,7 @@ export function PricingPage() {
   const createCheckout = useAction(api.stripe.createCheckoutSession);
   const myLimits = useQuery(api.limits.getMyLimits);
 
-  const handleCheckout = async (plan: "weekly" | "monthly" | "lifetime") => {
+  const handleCheckout = async (plan: "pro" | "power") => {
     if (!isAuthenticated) {
       navigate("/login?redirect=/pricing");
       return;
@@ -269,7 +232,7 @@ export function PricingPage() {
 
       {/* ── Cards ── */}
       <div className="max-w-6xl mx-auto px-4 pb-16">
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 items-start">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
           {PLANS.map(plan => {
             const isCurrentPlan = currentPlan === plan.key;
             const Icon = plan.icon;
@@ -291,9 +254,7 @@ export function PricingPage() {
                     <span
                       className={cn(
                         "text-[10px] font-bold uppercase tracking-widest px-3 py-0.5 rounded-b-md",
-                        plan.key === "lifetime"
-                          ? "bg-amber-500/20 text-amber-300"
-                          : "bg-violet-500/20 text-violet-300",
+                        "bg-violet-500/20 text-violet-300",
                       )}
                     >
                       {plan.badge}
@@ -318,11 +279,6 @@ export function PricingPage() {
                       {plan.period}
                     </span>
                   </div>
-                  {plan.key === "lifetime" && (
-                    <p className="text-xs text-amber-400/80 mt-1">
-                      BYOK — bring your own AI provider key
-                    </p>
-                  )}
 
                   {/* Agent swarm badge */}
                   <div className="mt-3 flex items-center gap-1.5 rounded-lg bg-black/20 px-2.5 py-1.5">
@@ -351,23 +307,6 @@ export function PricingPage() {
                       <span className="text-xs leading-snug">{f.text}</span>
                     </div>
                   ))}
-                  {plan.key === "lifetime" && (
-                    <div
-                      className="rounded-md p-3 text-xs mt-3"
-                      style={{
-                        background: "rgba(245,158,11,0.08)",
-                        border: "1px solid rgba(245,158,11,0.2)",
-                        color: "#94A3B8",
-                      }}
-                    >
-                      <span className="text-amber-400 font-semibold">
-                        BYOK:
-                      </span>{" "}
-                      Lifetime access includes unlimited usage of CodeForge —
-                      you supply your own OpenAI, DeepSeek, xAI, or Moonshot API
-                      key. No compute costs billed by us.
-                    </div>
-                  )}
                 </div>
 
                 {/* CTA */}
@@ -429,8 +368,8 @@ export function PricingPage() {
             <TrendingUp className="h-6 w-6 text-violet-400 mx-auto" />
             <h3 className="font-semibold text-sm">Exponential Parallelism</h3>
             <p className="text-xs text-muted-foreground">
-              Agents spawn sub-agents that spawn sub-agents. Monthly Pro can run
-              80 parallel workers on a single task — finishing in seconds what
+              Agents spawn sub-agents that spawn sub-agents. Pro can run 80
+              parallel workers on a single task — finishing in seconds what
               normally takes hours.
             </p>
           </div>
@@ -441,7 +380,7 @@ export function PricingPage() {
             </h3>
             <p className="text-xs text-muted-foreground">
               Your projects and files are always yours. Cancel anytime and your
-              work stays. Lifetime Founder keeps paying as AI prices drop.
+              work stays.
             </p>
           </div>
           <div className="space-y-2">
@@ -455,28 +394,6 @@ export function PricingPage() {
               agents can do.
             </p>
           </div>
-        </div>
-
-        {/* Lifetime pitch */}
-        <div className="mt-12 rounded-2xl border border-amber-500/30 bg-amber-500/5 p-8 text-center max-w-2xl mx-auto">
-          <Crown className="h-8 w-8 text-amber-400 mx-auto mb-3" />
-          <h3 className="text-lg font-bold mb-2">The Lifetime Case</h3>
-          <p className="text-sm text-muted-foreground mb-4">
-            $420 once vs $29.99/mo forever. Break-even is 14 months. AI compute
-            prices have been dropping ~40% per year — your lifetime deal only
-            gets more valuable over time. And if AI prices ever spike? The hard
-            cap protects you. We absorb the risk.
-          </p>
-          <p className="text-xs text-amber-400/80 font-medium">
-            🔥 First 50 founders only.{" "}
-            <button
-              type="button"
-              onClick={() => handleCheckout("lifetime")}
-              className="underline hover:text-amber-300"
-            >
-              Lock in your spot →
-            </button>
-          </p>
         </div>
       </div>
     </div>
