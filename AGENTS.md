@@ -164,6 +164,12 @@ Dev-only:
 - **Railway** (primary): uses Nixpacks. Build runs `npx convex codegen` then
   `npx vite build`. Serves `dist/` with `serve`.
 - **Vercel**: SPA rewrite to `index.html`. Build command is `npm run build`.
+- **Docker (self-hosted, Hermes Contabo VPS)**: `docker-compose.prod.yml` builds
+  the SPA with the root `Dockerfile` (Vite build → nginx) and serves it on port
+  3000. `docker/nginx.conf` must keep the COOP/COEP headers — the in-browser
+  WebContainer sandbox will not boot without cross-origin isolation. Agent
+  sandbox containers come from `docker/worker.Dockerfile` via
+  `.kilo/workers/manager.js`. Runbook: `docs/deploy-hermes.md`.
 
 ## Secrets
 

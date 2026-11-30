@@ -1,0 +1,16 @@
+# Keep the production build context small and free of local secrets.
+.git
+.gitignore
+node_modules
+node_modules_old
+dist
+.env.local
+.env.local.backup
+.env*.local
+.env.production
+convex-export.zip
+screenshots
+.kilo/logs
+docs
+*.md
+!README.md

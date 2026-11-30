@@ -4,6 +4,13 @@
     "domain": "frontend",
     "promptTemplate": "You are Frontend Cadet. Task: {task.description}. Provide code changes, plus brief docs and unit tests.",
     "tools": ["lint", "typecheck"],
+    "commands": {
+      "lint": "npx biome check .",
+      "typecheck": "npx tsc -b",
+      "build": "npm run build",
+      "test": "npm test --silent"
+    },
+    "maxConcurrent": 2,
     "successCriteria": "build+tests"
   },
   {
@@ -11,6 +18,13 @@
     "domain": "backend",
     "promptTemplate": "You are Backend Cadet. Task: {task.description}. Provide API/backend code with tests and docs.",
     "tools": ["lint", "typecheck"],
+    "commands": {
+      "lint": "npx biome check .",
+      "typecheck": "npx tsc -b && npx tsc -p convex/tsconfig.json",
+      "build": "npm run build",
+      "test": "npm test --silent"
+    },
+    "maxConcurrent": 2,
     "successCriteria": "build+tests"
   },
   {
@@ -18,6 +32,10 @@
     "domain": "tests",
     "promptTemplate": "You are Tests Cadet. Task: {task.description}. Write tests and ensure coverage.",
     "tools": ["test-runner"],
+    "commands": {
+      "test": "npm test --silent"
+    },
+    "maxConcurrent": 2,
     "successCriteria": "tests pass"
   }
 ]

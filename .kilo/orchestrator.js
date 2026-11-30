@@ -1,6 +1,7 @@
 const fs = require("fs");
 const path = require("path");
 const { spawn } = require("child_process");
+const { sandboxAvailable, runInSandbox } = require("./workers/manager");
 
 const knowledgePath = path.resolve(__dirname, "knowledgeBase.json");
 const templatesPath = path.resolve(__dirname, "templates.json");
@@ -117,6 +118,20 @@ function runShell(cmd, workDir) {
 
 async function executeAgent(template, task) {
   const workDir = process.cwd();
+
+  // Isolated execution: each subtask runs in its own throwaway container
+  // (docker/worker.Dockerfile, driven by workers/manager.js). The host path
+  // below is only a fallback for machines without Docker — production (Hermes)
+  // relies on the sandbox so agent commands never touch the host directly.
+  if (await sandboxAvailable()) {
+    return runInSandbox({ template, task, projectDir: workDir });
+  }
+
+  console.warn(
+    "[sandbox] Docker unavailable — running agent commands on the host. " +
+      "Install Docker for isolated sandbox execution.",
+  );
+
   const cmds = [];
   if (template.commands?.lint) cmds.push(template.commands.lint);
   if (template.commands?.build) cmds.push(template.commands.build);
