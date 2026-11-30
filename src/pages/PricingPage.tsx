@@ -1,4 +1,4 @@
-import { useAction, useConvexAuth, useQuery } from "convex/react";
+import { useAction, useConvexAuth, useQuery } from "@/lib/api";
 import {
   ArrowRight,
   Bot,
@@ -16,7 +16,7 @@ import {
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { api } from "../../convex/_generated/api";
+import { api } from "@/lib/api.gen";
 
 // ── Spawn visualizer: animates agent tree expanding ──────────────────────────
 function SpawnTree({

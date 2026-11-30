@@ -2,10 +2,10 @@
  * COSTBAR — Live cost meter across all active agents.
  * Shows today's spend, token counts, and active agent count.
  */
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/api";
 import { Bot, DollarSign, TrendingUp, Zap } from "lucide-react";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
+import { api } from "@/lib/api.gen";
+import type { Id } from "@/lib/dataModel";
 
 export function CostBar({ projectId }: { projectId: Id<"projects"> | null }) {
   const limitsData = useQuery(api.limits.getMyLimits);

@@ -1,9 +1,9 @@
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/api";
 import { Check, ChevronLeft, Copy, Link2, Settings, Users } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
+import { api } from "@/lib/api.gen";
+import type { Id } from "@/lib/dataModel";
 
 interface CollaborationBarProps {
   projectId: Id<"projects">;

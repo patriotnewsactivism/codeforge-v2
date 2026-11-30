@@ -1,9 +1,8 @@
-import { ConvexAuthProvider } from "@convex-dev/auth/react";
-import { ConvexReactClient } from "convex/react";
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router-dom";
 import App from "./App";
+import { AuthProvider } from "./lib/api";
 import { validateEnv } from "./lib/env";
 import "./index.css";
 
@@ -59,7 +58,7 @@ if (envError) {
           <p style={{ marginBottom: "0.5rem", color: "#e4e4e7" }}>Quick fix:</p>
           <ol style={{ paddingLeft: "1.25rem", margin: 0 }}>
             <li style={{ marginBottom: "0.25rem" }}>
-              Run{" "}
+              Set{" "}
               <code
                 style={{
                   color: "#22d3ee",
@@ -68,11 +67,13 @@ if (envError) {
                   borderRadius: 3,
                 }}
               >
-                npx convex dev
-              </code>
+                VITE_API_URL
+              </code>{" "}
+              in your .env to the Docker backend URL (leave it empty to use
+              the same origin)
             </li>
             <li style={{ marginBottom: "0.25rem" }}>
-              Wait for the dev server to start
+              Make sure the backend is running
             </li>
             <li>Refresh this page</li>
           </ol>
@@ -81,17 +82,13 @@ if (envError) {
     </div>,
   );
 } else {
-  const convex = new ConvexReactClient(
-    import.meta.env.VITE_CONVEX_URL as string,
-  );
-
   createRoot(document.getElementById("root")!).render(
     <StrictMode>
-      <ConvexAuthProvider client={convex}>
-        <BrowserRouter>
+      <BrowserRouter>
+        <AuthProvider>
           <App />
-        </BrowserRouter>
-      </ConvexAuthProvider>
+        </AuthProvider>
+      </BrowserRouter>
     </StrictMode>,
   );
 }

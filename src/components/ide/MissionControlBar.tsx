@@ -1,4 +1,4 @@
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/api";
 import {
   Brain,
   CheckCircle2,
@@ -15,8 +15,8 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
+import { api } from "@/lib/api.gen";
+import type { Id } from "@/lib/dataModel";
 
 interface MissionControlBarProps {
   projectId: Id<"projects">;
@@ -34,13 +34,13 @@ export function MissionControlBar({ projectId }: MissionControlBarProps) {
 
   // Active agents: unique agent IDs that have a streaming thought right now
   const streamingAgentIds = new Set(
-    (thoughts ?? []).filter(t => t.isStreaming).map(t => t.agentId),
+    (thoughts ?? []).filter((t: any) => t.isStreaming).map((t: any) => t.agentId),
   );
   const activeAgentCount = streamingAgentIds.size;
 
   // Fall back to task-based detection when nothing is streaming
   const runningTaskCount = (tasks ?? []).filter(
-    t => t.status === "running" || t.status === "queued",
+    (t: any) => t.status === "running" || t.status === "queued",
   ).length;
 
   const displayAgentCount =
@@ -66,15 +66,15 @@ export function MissionControlBar({ projectId }: MissionControlBarProps) {
   if (!tasks) return null;
 
   // Files modified: unique paths across all done tasks this session
-  const doneTasks = tasks.filter(t => t.status === "done");
-  const allFilesChanged = doneTasks.flatMap(t =>
+  const doneTasks = tasks.filter((t: any) => t.status === "done");
+  const allFilesChanged = doneTasks.flatMap((t: any) =>
     Array.isArray(t.filesChanged) ? t.filesChanged : [],
   );
   const uniqueFilesChanged = new Set(allFilesChanged).size;
 
   // Tasks done + success rate
   const totalFinished = tasks.filter(
-    t => t.status === "done" || t.status === "error",
+    (t: any) => t.status === "done" || t.status === "error",
   ).length;
   const successRate =
     totalFinished > 0

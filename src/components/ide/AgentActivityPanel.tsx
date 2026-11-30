@@ -8,7 +8,7 @@
  * Automatically switches to Agents view when a mission starts.
  * Every agent gets its own color + icon + status indicator.
  */
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/api";
 import {
   Activity,
   Bot,
@@ -24,8 +24,8 @@ import {
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
+import { api } from "@/lib/api.gen";
+import type { Id } from "@/lib/dataModel";
 
 interface Props {
   projectId: Id<"projects">;

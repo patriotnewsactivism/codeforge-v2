@@ -1,7 +1,7 @@
 /**
  * AIModelsTab.tsx — Swarm profiles and OpenRouter model catalog settings.
  */
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/api";
 import {
   Brain,
   CheckCircle2,
@@ -15,7 +15,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { api } from "../../../convex/_generated/api";
+import { api } from "@/lib/api.gen";
 
 // ─── Swarm Profiles Metadata ──────────────────────────────────────────────────
 

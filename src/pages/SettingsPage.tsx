@@ -7,8 +7,7 @@
  * - Fixed duplicate `const [savingToken, setSavingToken] = useState(false)` declaration
  *   that existed in the original
  */
-import { useAuthActions } from "@convex-dev/auth/react";
-import { useAction, useMutation, useQuery } from "convex/react";
+import { useAction, useAuthActions, useMutation, useQuery } from "@/lib/api";
 import {
   Brain,
   CheckCircle2,
@@ -44,7 +43,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Switch } from "@/components/ui/switch";
 import { useTheme } from "@/contexts/ThemeContext";
-import { api } from "../../convex/_generated/api";
+import { api } from "@/lib/api.gen";
 
 type SettingsTab =
   | "account"

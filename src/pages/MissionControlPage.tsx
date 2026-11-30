@@ -1,8 +1,8 @@
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/api";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
-import { api } from "../../convex/_generated/api";
-import type { Id } from "../../convex/_generated/dataModel";
+import { api } from "@/lib/api.gen";
+import type { Id } from "@/lib/dataModel";
 
 // Mission Control — wired to real Convex reactive queries. The Live/Shipped
 // toggle switches between the in-progress view and an "everything done" view
@@ -330,7 +330,7 @@ export function MissionControlPage() {
 
   // Live build feed from agent thoughts (chronological, oldest first).
   const feed: FeedEntry[] = useMemo(() => {
-    const mapped = (thoughts ?? []).map(t => {
+    const mapped = (thoughts ?? []).map((t: any) => {
       const type = t.type ?? "thinking";
       const style = THOUGHT_STYLE[type] ?? { icon: "💭", color: "#a78bfa" };
       return {
@@ -345,7 +345,7 @@ export function MissionControlPage() {
         isHeal: type === "warning" || type === "error",
       };
     });
-    return isShipped ? mapped.filter(f => !f.isRunning) : mapped;
+    return isShipped ? mapped.filter((f: any) => !f.isRunning) : mapped;
   }, [thoughts, isShipped]);
 
   // Files touched, unioned across task filesChanged + create_file tool calls.
@@ -375,7 +375,7 @@ export function MissionControlPage() {
   // Missions rail from build sessions (most recent first).
   const missions = useMemo(
     () =>
-      (buildSessions ?? []).map((s, i) => {
+      (buildSessions ?? []).map((s: any, i: any) => {
         const status: AgentStatus =
           s.status === "running"
             ? "active"
@@ -398,8 +398,8 @@ export function MissionControlPage() {
   const checkpoints = useMemo(
     () =>
       (tasks ?? [])
-        .filter(t => t.status === "done" && t.finishedAt)
-        .map(t => ({
+        .filter((t: any) => t.status === "done" && t.finishedAt)
+        .map((t: any) => ({
           time: fmtTime(t.finishedAt ?? t.startedAt),
           label: t.task,
         })),
@@ -410,8 +410,8 @@ export function MissionControlPage() {
   const errorIncidents = useMemo(
     () =>
       (tasks ?? [])
-        .filter(t => t.status === "error")
-        .map(t => ({
+        .filter((t: any) => t.status === "error")
+        .map((t: any) => ({
           title: t.result ?? t.task,
           source: `${t.agentName} · agent`,
           time: t.finishedAt ? fmtRelative(t.finishedAt) : "",
@@ -423,8 +423,8 @@ export function MissionControlPage() {
   const deployHistory = useMemo(
     () =>
       (buildSessions ?? [])
-        .filter(s => s.status === "completed")
-        .map((s, i) => ({
+        .filter((s: any) => s.status === "completed")
+        .map((s: any, i: any) => ({
           label: `Build completed ${fmtRelative(s.startedAt)}`,
           tag: i === 0 ? "latest" : "previous",
           tagColor: i === 0 ? EMERALD : MUTED,
@@ -433,7 +433,7 @@ export function MissionControlPage() {
   );
 
   const memoryItems = useMemo(
-    () => (memories ?? []).map(m => m.content),
+    () => (memories ?? []).map((m: any) => m.content),
     [memories],
   );
 
@@ -451,12 +451,12 @@ export function MissionControlPage() {
 
   // ── Progress metrics ──────────────────────────────────────────────────────
   const totalTasks = (tasks ?? []).length;
-  const doneTaskCount = (tasks ?? []).filter(t => t.status === "done").length;
+  const doneTaskCount = (tasks ?? []).filter((t: any) => t.status === "done").length;
   const taskPct =
     totalTasks > 0 ? Math.round((doneTaskCount / totalTasks) * 100) : 0;
 
   const totalWork = (workItems ?? []).length;
-  const doneWork = (workItems ?? []).filter(w => w.status === "done").length;
+  const doneWork = (workItems ?? []).filter((w: any) => w.status === "done").length;
   const planPct = totalWork > 0 ? Math.round((doneWork / totalWork) * 100) : 0;
 
   const baseScore = totalTasks > 0 ? taskPct : planPct;
@@ -515,7 +515,7 @@ export function MissionControlPage() {
             No build sessions yet.
           </div>
         )}
-        {missions.map(ms => {
+        {missions.map((ms: { status: AgentStatus; label: string; time: string; current?: boolean }) => {
           const st = AGENT_STYLE[ms.status];
           return (
             <div
@@ -653,7 +653,7 @@ export function MissionControlPage() {
               No completed tasks yet.
             </div>
           )}
-          {checkpoints.map(cp => (
+          {checkpoints.map((cp: any) => (
             <div key={`${cp.time}-${cp.label}`} className="flex gap-2">
               <div className="flex flex-col items-center shrink-0 w-[7px]">
                 <span className="w-[7px] h-[7px] rounded-full bg-primary shrink-0" />
@@ -926,7 +926,7 @@ export function MissionControlPage() {
                   No memories saved yet.
                 </span>
               )}
-              {memoryItems.map(m => (
+              {memoryItems.map((m: any) => (
                 <span
                   key={m}
                   className="text-[9.5px] px-2 py-1 rounded-xl bg-[rgba(192,132,252,.12)] text-[#c084fc] border border-[rgba(192,132,252,.2)]"
@@ -1013,7 +1013,7 @@ export function MissionControlPage() {
                   <div className="text-[9.5px] font-bold uppercase text-[#34d399] mb-[5px]">
                     What worked
                   </div>
-                  {latestRetro.whatWorked.map(w => (
+                  {latestRetro.whatWorked.map((w: any) => (
                     <div
                       key={w}
                       className="text-[10.5px] text-[oklch(0.75_0.02_260)] leading-normal mb-[3px]"
@@ -1024,7 +1024,7 @@ export function MissionControlPage() {
                   <div className="text-[9.5px] font-bold uppercase text-[#fbbf24] mt-2 mb-[5px]">
                     What failed (self-healed)
                   </div>
-                  {latestRetro.whatFailed.map(w => (
+                  {latestRetro.whatFailed.map((w: any) => (
                     <div
                       key={w}
                       className="text-[10.5px] text-[oklch(0.75_0.02_260)] leading-normal mb-[3px]"
@@ -1092,7 +1092,7 @@ export function MissionControlPage() {
                   No completed builds yet.
                 </div>
               )}
-              {deployHistory.map(dh => (
+              {deployHistory.map((dh: any) => (
                 <div
                   key={dh.label}
                   className="flex items-center gap-[7px] text-[10.5px]"
@@ -1123,7 +1123,7 @@ export function MissionControlPage() {
           </div>
           {errorIncidents.length > 0 ? (
             <div className="flex flex-col gap-2">
-              {errorIncidents.map(err => (
+              {errorIncidents.map((err: any) => (
                 <div
                   key={`${err.title}-${err.time}`}
                   className="p-2 rounded-[7px] bg-[rgba(251,191,36,.05)] border border-[rgba(251,191,36,.15)]"

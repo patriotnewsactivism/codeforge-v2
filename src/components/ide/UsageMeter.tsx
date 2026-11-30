@@ -4,7 +4,7 @@
  * Shows daily AI requests remaining, missions remaining, and monthly compute spend.
  * Near-limit states pulse orange. At-limit shows upgrade CTA.
  */
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/api";
 import {
   ArrowUpRight,
   Bot,
@@ -16,7 +16,7 @@ import {
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/lib/utils";
-import { api } from "../../../convex/_generated/api";
+import { api } from "@/lib/api.gen";
 
 const PLAN_COLORS: Record<string, string> = {
   free: "text-muted-foreground",

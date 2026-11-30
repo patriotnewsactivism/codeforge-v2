@@ -3,7 +3,7 @@
  * Shows diffs from agent runs. User can browse changed files and accept/reject.
  */
 
-import { useMutation, useQuery } from "convex/react";
+import { useMutation, useQuery } from "@/lib/api";
 import {
   Check,
   ChevronLeft,
@@ -18,8 +18,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { cn } from "@/lib/utils";
-import { api } from "../../../convex/_generated/api";
-import type { Doc, Id } from "../../../convex/_generated/dataModel";
+import { api } from "@/lib/api.gen";
+import type { Doc, Id } from "@/lib/dataModel";
 
 type ChangeHistoryDoc = Doc<"changeHistory">;
 

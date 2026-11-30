@@ -6,14 +6,14 @@
  * it anywhere a project is in scope (Deploy panel, IDE top bar).
  */
 
-import { useAction } from "convex/react";
+import { useAction } from "@/lib/api";
 import { Check, ExternalLink, Loader2, Rocket } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
+import { api } from "@/lib/api.gen";
+import type { Id } from "@/lib/dataModel";
 
 type Phase = "idle" | "deploying" | "live" | "error";
 
