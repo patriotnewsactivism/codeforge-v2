@@ -5,16 +5,16 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { startServer, api } from "./helpers.mjs";
 
-// The seed test user's password lives in the Convex source
-// (convex/seedTestUser.ts); read it from there rather than duplicating a
-// credential into this test.
+// The seed test user's password lives in the ported backend source
+// (server/functions/seedTestUser.ts); read it from there rather than
+// duplicating a credential into this test.
 function seedTestPassword() {
   const source = fs.readFileSync(
-    path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "..", "convex", "seedTestUser.ts"),
+    path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "functions", "seedTestUser.ts"),
     "utf8",
   );
   const match = source.match(/password:\s*"([^"]+)"/);
-  if (!match) throw new Error("could not read the seed test password from convex/seedTestUser.ts");
+  if (!match) throw new Error("could not read the seed test password from server/functions/seedTestUser.ts");
   return match[1];
 }
 

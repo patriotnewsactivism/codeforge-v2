@@ -30,10 +30,9 @@ else
   echo "✓ .env.local already exists"
 fi
 
-# Start Convex dev server
+# Next steps
 echo ""
-echo "🔧 Starting Convex dev server..."
-echo "   This will initialize the Convex backend and watch for changes."
-echo "   Press Ctrl+C to stop."
-echo ""
-npx convex dev
+echo "🔧 Backend: start the Docker stack (api + web):"
+echo "   docker compose -f docker-compose.prod.yml up -d --build"
+echo "   Or run the backend locally: node server/server.js"
+echo "   Then start the Vite dev server: npm run dev"

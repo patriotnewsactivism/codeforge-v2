@@ -1,10 +1,10 @@
 /**
  * Generates src/lib/api.gen.ts — a typed `api` object with exactly the same
- * module/function shape as the old convex/_generated/api, so existing call
+ * module/function shape as the original generated api, so existing call
  * sites (`api.chat.listMessages`, ...) keep working against the new
  * Docker backend.
  *
- * Scans convex/ (excluding *.test.ts and _generated) for
+ * Scans server/functions/ (excluding *.test.ts and _generated) for
  *   export const <name> = query|mutation|action|internalQuery|
  *     internalMutation|internalAction|httpAction(
  * and emits each leaf as a FunctionRef { kind, module, name }.
@@ -26,7 +26,7 @@ const repoRoot = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   "..",
 );
-const convexDir = path.join(repoRoot, "convex");
+const functionsDir = path.join(repoRoot, "server", "functions");
 const outFile = path.join(repoRoot, "src", "lib", "api.gen.ts");
 
 const FN_RE =
@@ -89,7 +89,7 @@ function render(node, indent) {
   return lines.join("\n");
 }
 
-const files = await collect(convexDir);
+const files = await collect(functionsDir);
 const tree = {};
 let total = 0;
 let internalCount = 0;
@@ -98,7 +98,7 @@ const kinds = { query: 0, mutation: 0, action: 0 };
 
 for (const file of files) {
   const module = path
-    .relative(convexDir, file)
+    .relative(functionsDir, file)
     .replace(/\.ts$/, "")
     .split(path.sep)
     .join("/");
@@ -120,11 +120,11 @@ const header = `/**
  * GENERATED — do not edit by hand.
  * Regenerate with: node scripts/generate-api.mjs
  *
- * Same module/function shape as the old Convex generated 'api' object, so existing
+ * Same module/function shape as the original generated 'api' object, so existing
  * call sites keep working. Each leaf is a FunctionRef { kind, module, name }
  * understood by the hooks in ./api. ${total} functions across ${modules.length} modules.
  * Includes ${internalCount} internal* functions and ${httpCount} httpAction handler(s)
- * (same as the old api object); the server rejects internal calls from the
+ * (same as the original api object); the server rejects internal calls from the
  * client, and httpAction leaves are HTTP handlers, not callable functions.
  *
  * The leaves conform to the FunctionRef type in ./api; no import is needed

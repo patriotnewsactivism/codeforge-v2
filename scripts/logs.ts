@@ -4,8 +4,8 @@ const TIMEOUT_MS = 5000;
 const MAX_LINES = parseInt(process.argv[2] || "50", 10);
 
 const proc = spawn(
-  "npx",
-  ["convex", "logs", "--history", String(MAX_LINES), "--success"],
+  "docker",
+  ["compose", "-f", "docker-compose.prod.yml", "logs", "--tail", String(MAX_LINES), "api"],
   {
     stdio: ["ignore", "pipe", "pipe"],
     cwd: process.cwd(),
@@ -29,10 +29,7 @@ proc.stdout.on("data", (data: Buffer) => {
 });
 
 proc.stderr.on("data", (data: Buffer) => {
-  const text = data.toString();
-  if (!text.includes("WebSocket") && !text.includes("Attempting reconnect")) {
-    process.stderr.write(data);
-  }
+  process.stderr.write(data);
 });
 
 setTimeout(() => {
@@ -44,6 +41,6 @@ setTimeout(() => {
 }, TIMEOUT_MS);
 
 proc.on("error", err => {
-  console.error("Failed to start convex logs:", err.message);
+  console.error("Failed to start docker logs:", err.message);
   process.exit(1);
 });

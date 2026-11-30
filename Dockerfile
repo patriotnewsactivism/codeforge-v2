@@ -2,7 +2,7 @@
 #
 # Production image for the CodeForge dash V2 web app (React + Vite SPA).
 #
-# The backend is the Docker backend on Hermes (server/server.js) — no Convex.
+# The backend is the Docker backend on Hermes (server/server.js).
 # The SPA talks to it same-origin: VITE_API_URL is empty by default, so the
 # browser calls /api/* on this same host and the host Caddy proxies those to
 # the backend container. Set VITE_API_URL only if the API lives on another

@@ -6,7 +6,7 @@
 # Two services:
 #   api — the Docker backend (server/server.js), plain Node HTTP + SSE,
 #         JSON file store on the codeforge-v2-data volume. This REPLACES
-#         Convex Cloud; there is no Convex deployment anymore.
+#         the old hosted backend; everything runs on this host.
 #   web — the built SPA on port 3000 (bound to 127.0.0.1 by default).
 #
 # The host Caddy (apex-contabo-caddy-1) is the public front door:

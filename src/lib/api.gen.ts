@@ -2,11 +2,11 @@
  * GENERATED — do not edit by hand.
  * Regenerate with: node scripts/generate-api.mjs
  *
- * Same module/function shape as the old Convex generated 'api' object, so existing
+ * Same module/function shape as the original generated 'api' object, so existing
  * call sites keep working. Each leaf is a FunctionRef { kind, module, name }
  * understood by the hooks in ./api. 362 functions across 61 modules.
  * Includes 65 internal* functions and 1 httpAction handler(s)
- * (same as the old api object); the server rejects internal calls from the
+ * (same as the original api object); the server rejects internal calls from the
  * client, and httpAction leaves are HTTP handlers, not callable functions.
  *
  * The leaves conform to the FunctionRef type in ./api; no import is needed

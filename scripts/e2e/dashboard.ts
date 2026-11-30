@@ -6,7 +6,7 @@ runTest("Dashboard Operations", async helper => {
   console.log("Step 1: Navigate to /dashboard");
   await helper.goto("/dashboard");
 
-  // Wait for Convex queries to resolve
+  // Wait for backend queries to resolve
   await page.waitForTimeout(3000);
 
   const url = page.url();
