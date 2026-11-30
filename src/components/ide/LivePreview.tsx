@@ -1,7 +1,7 @@
 import { ExternalLink, RefreshCw, Terminal, X } from "lucide-react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
-import type { Doc } from "../../../convex/_generated/dataModel";
+import type { Doc } from "@/lib/dataModel";
 
 interface LivePreviewProps {
   files: Doc<"files">[];

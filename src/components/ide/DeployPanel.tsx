@@ -3,7 +3,7 @@
  * Instant preview, share link, ZIP export, GitHub Pages, Vercel/Netlify.
  */
 
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/api";
 import {
   Check,
   Download,
@@ -19,8 +19,8 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
+import { api } from "@/lib/api.gen";
+import type { Id } from "@/lib/dataModel";
 import { PublishButton } from "./PublishButton";
 
 interface DeployPanelProps {

@@ -1,4 +1,4 @@
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/api";
 import {
   AlertCircle,
   Bug,
@@ -11,8 +11,8 @@ import {
 } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
+import { api } from "@/lib/api.gen";
+import type { Id } from "@/lib/dataModel";
 
 const ACTION_ICONS: Record<string, React.ElementType> = {
   plan: Sparkles,

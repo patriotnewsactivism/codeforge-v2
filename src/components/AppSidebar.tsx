@@ -1,4 +1,4 @@
-import { useAuthActions } from "@convex-dev/auth/react";
+import { useAuthActions } from "@/lib/api";
 import { Code2, LayoutDashboard, LogOut, Settings } from "lucide-react";
 import { Link, useLocation } from "react-router-dom";
 import {

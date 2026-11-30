@@ -3,7 +3,7 @@
  * Push/Pull from GitHub. Import repos. Shows build session history.
  */
 
-import { useAction, useQuery } from "convex/react";
+import { useAction, useQuery } from "@/lib/api";
 import {
   AlertTriangle,
   Check,
@@ -22,8 +22,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
-import { api } from "../../../convex/_generated/api";
-import type { Id } from "../../../convex/_generated/dataModel";
+import { api } from "@/lib/api.gen";
+import type { Id } from "@/lib/dataModel";
 import { GitHubConnectDialog } from "./GitHubConnectDialog";
 import { ImportRepoDialog } from "./ImportRepoDialog";
 

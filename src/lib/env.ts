@@ -1,7 +1,7 @@
 export function validateEnv(): string | null {
-  const url = import.meta.env.VITE_CONVEX_URL;
-  if (!url) {
-    return "VITE_CONVEX_URL is missing. Run `npx convex dev` to start the Convex backend.";
-  }
+  // VITE_API_URL is optional: an empty or undefined value means the API
+  // lives on the same origin as the SPA (the Docker backend serves both),
+  // so there is nothing to fail on. The API client defaults to same-origin
+  // in that case.
   return null;
 }

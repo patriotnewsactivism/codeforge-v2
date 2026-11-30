@@ -8,11 +8,11 @@
  * Dismisses once they add at least one key.
  * Non-modal: sticky top notice with CTA → Settings → API Keys.
  */
-import { useQuery } from "convex/react";
+import { useQuery } from "@/lib/api";
 import { ArrowRight, KeyRound, X } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { api } from "../../../convex/_generated/api";
+import { api } from "@/lib/api.gen";
 
 export function BYOKBanner() {
   const navigate = useNavigate();

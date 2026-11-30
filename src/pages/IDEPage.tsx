@@ -1,4 +1,4 @@
-import { useAction, useMutation, useQuery } from "convex/react";
+import { useAction, useMutation, useQuery } from "@/lib/api";
 import { AnimatePresence, motion } from "framer-motion";
 import { lazy, Suspense, useCallback, useEffect, useState } from "react";
 import { useParams } from "react-router-dom";
@@ -25,7 +25,7 @@ import {
   ResizablePanel,
   ResizablePanelGroup,
 } from "@/components/ui/resizable";
-import { api } from "../../convex/_generated/api";
+import { api } from "@/lib/api.gen";
 
 const CinemaPanel = lazy(() =>
   import("@/components/ide/CinemaPanel").then(m => ({
@@ -75,7 +75,7 @@ import {
   PanelSkeleton,
 } from "@/components/ide/PanelSkeleton";
 import { useAuthToken } from "@/hooks/useAuthToken";
-import type { Doc, Id } from "../../convex/_generated/dataModel";
+import type { Doc, Id } from "@/lib/dataModel";
 
 // Mobile breakpoint: anything below 768px is "mobile"
 function useIsMobile() {

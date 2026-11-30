@@ -9,56 +9,17 @@ if (!envVarName) {
   process.exit(1);
 }
 
-async function getFromConvex(varName: string): Promise<string | null> {
-  return new Promise(resolve => {
-    const proc = spawn("npx", ["convex", "env", "get", varName], {
-      stdio: ["ignore", "pipe", "pipe"],
-      cwd: process.cwd(),
-      shell: true,
-    });
-
-    let stdout = "";
-    let hadError = false;
-
-    proc.stdout.on("data", (data: Buffer) => {
-      stdout += data.toString();
-    });
-
-    proc.stderr.on("data", (data: Buffer) => {
-      const text = data.toString();
-      if (text.includes("WebSocket") || text.includes("Attempting reconnect")) {
-        hadError = true;
-      }
-    });
-
-    const timeout = setTimeout(() => {
-      proc.kill("SIGTERM");
-      resolve(null);
-    }, 10000);
-
-    proc.on("close", code => {
-      clearTimeout(timeout);
-      if (code === 0 && !hadError && stdout.trim()) {
-        resolve(stdout.trim());
-      } else {
-        resolve(null);
-      }
-    });
-
-    proc.on("error", () => {
-      clearTimeout(timeout);
-      resolve(null);
-    });
-  });
+function getFromEnvFile(varName: string): string | null {
+  for (const name of [".env.local", ".env"]) {
+    const envPath = join(process.cwd(), name);
+    if (!existsSync(envPath)) continue;
+    const hit = readEnvFile(envPath, varName);
+    if (hit) return hit;
+  }
+  return null;
 }
 
-function getFromEnvFile(varName: string): string | null {
-  const envPath = join(process.cwd(), ".env.local");
-
-  if (!existsSync(envPath)) {
-    return null;
-  }
-
+function readEnvFile(envPath: string, varName: string): string | null {
   const content = readFileSync(envPath, "utf-8");
   const lines = content.split("\n");
 
@@ -90,21 +51,12 @@ function getFromEnvFile(varName: string): string | null {
 async function main() {
   console.log(`Getting ${envVarName}...`);
 
-  const convexValue = await getFromConvex(envVarName);
-
-  if (convexValue) {
-    console.log(convexValue);
-    return;
-  }
-
-  console.log("Convex CLI failed or timed out, trying .env.local fallback...");
-
   const fileValue = getFromEnvFile(envVarName);
 
   if (fileValue) {
     console.log(fileValue);
   } else {
-    console.error(`Could not find ${envVarName} in Convex or .env.local`);
+    console.error(`Could not find ${envVarName} in .env.local or .env`);
     process.exit(1);
   }
 }

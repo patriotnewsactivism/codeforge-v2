@@ -8,9 +8,12 @@ dist
 .env.local.backup
 .env*.local
 .env.production
+.env
 convex-export.zip
 screenshots
 .kilo/logs
 docs
 *.md
 !README.md
+server/data/
+server/.build/

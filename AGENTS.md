@@ -7,26 +7,31 @@ making changes, and update it when project conventions change.
 
 - **Frontend:** React 19 + TypeScript + Vite 7 + Tailwind v4 + shadcn/ui (New
   York style), React Router v7, Monaco Editor for the IDE.
-- **Backend:** [Convex](https://convex.dev) (v1.41) — schema, queries, mutations,
-  actions, HTTP routes, auth, file storage.
+- **Backend:** Docker backend (`server/`) — plain Node HTTP + SSE server
+  (`server/server.js`), JSON file store; backend functions in
+  `server/functions/`, auth, HTTP routes, file storage.
 - **`.kilo/`** contains the Kilo orchestrator (worker metadata, templates,
   knowledge base). Do not delete `.kilo/AGENTS.md`,
   `.kilo/knowledgeBase.json`, or `.kilo/templates.json`.
 
-## Convex
+## Docker backend
 
-Always read `convex/_generated/ai/guidelines.md` before writing Convex code. It
-contains rules that override general Convex knowledge. Install reusable Convex
-agent skills with `npx convex ai-files install`.
+The backend is `server/server.js` (plain Node HTTP + SSE) with its function
+modules in `server/functions/` — the same query/mutation/action shapes as
+the old hosted backend, run on local shims (`server/shims/`) and the runtime
+in `server/runtime/`. The client calls it through `src/lib/api.ts` (the `api`
+object is generated in `src/lib/api.gen.ts`; regenerate with
+`node scripts/generate-api.mjs`).
 
-Repo-specific Convex conventions beyond the generated guidelines:
+Repo-specific backend conventions:
 
-- Auth uses `@convex-dev/auth` with email OTP (Resend). The app sets up
-  `ConvexAuthProvider` in `src/main.tsx`, not plain `ConvexProvider`.
+- Auth uses password + email OTP (Resend) and GitHub/Google OAuth
+  (`server/functions/auth.ts`). The app sets up `AuthProvider` in
+  `src/main.tsx`.
 - HTTP routes require the `RAILWAY_ORCHESTRATOR_SECRET` Bearer token for the
   swarm orchestrator endpoints. Auth routes are exempt.
-- Convex codegen (`npx convex codegen`) must run before `vite build` in
-  production (see `nixpacks.toml`). This is automatic during `npx convex dev`.
+- Backend state lives in the JSON file store on the `codeforge-v2-data`
+  volume in production; locally it is `server/data/` (git-ignored).
 
 ## Commands
 
@@ -41,7 +46,6 @@ Type checking (not exposed as npm scripts):
 
 ```sh
 npx tsc -b                        # App + Node configs
-npx tsc -p convex/tsconfig.json   # Convex functions
 ```
 
 Formatting and linting (Biome):
@@ -52,17 +56,18 @@ npx biome check --write .    # Auto-fix
 npx biome format . --write
 ```
 
-Convex operations:
+Backend operations:
 
 ```sh
-npx convex dev       # Start Convex dev server + codegen watch
-npx convex deploy    # Deploy Convex functions
-npx convex logs      # Tail Convex logs
+node server/server.js     # Run the backend locally (port 4101)
+docker compose -f docker-compose.prod.yml up -d --build   # Full prod stack
 ```
 
 ## Testing
 
-There is no formal test framework. Smoke tests live in `scripts/` and run with
+Unit tests run with Vitest (`npm run test`, suites in `src/`). Backend
+suites live in `server/test/` (node:test — run with `node --test server/test/`).
+Smoke tests live in `scripts/` and run with
 Bun + Playwright. Build first, then run tests through the preview harness:
 
 ```sh
@@ -76,9 +81,9 @@ each test file as a Bun script with `APP_URL=http://localhost:4173`, then stops
 the server.
 
 `scripts/auth.ts` is a Playwright test helper (browser automation + test user
-sign-in). It is unrelated to `convex/auth.ts`. `scripts/testUser.ts` exports
+sign-in). It is unrelated to `server/functions/auth.ts`. `scripts/testUser.ts` exports
 hardcoded test credentials used by Playwright smoke tests. Set `IS_PREVIEW=true`
-in the environment to enable test credential login in the Convex backend.
+in the environment to enable test credential login in the Docker backend.
 
 ## Project structure
 
@@ -87,8 +92,9 @@ in the environment to enable test credential login in the Convex backend.
 | `src/`              | Vite app entry, pages, components, hooks, lib    |
 | `src/App.tsx`       | React Router route definitions                   |
 | `src/components/ui/`| shadcn/ui primitives (generated, don't hand-edit)|
-| `convex/`           | Convex functions, schema, auth, HTTP routes      |
-| `convex/_generated/`| Auto-generated Convex code (don't hand-edit)     |
+| `server/`           | Docker backend: HTTP + SSE server, runtime, shims  |
+| `server/functions/` | Backend functions, schema, auth, HTTP routes     |
+| `server/test/`      | Backend suites (node:test)                       |
 | `scripts/`          | Smoke tests and operational scripts (Bun)        |
 | `.kilo/`            | Kilo orchestrator metadata and worker config     |
 
@@ -113,11 +119,11 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 ```
 
-Use relative imports for Convex generated files:
+The client imports the generated backend function map, not backend code:
 
 ```ts
-import { api } from "../../convex/_generated/api";
-import type { Doc } from "../../convex/_generated/dataModel";
+import { api } from "@/lib/api.gen";
+import type { Doc, Id } from "@/lib/dataModel";
 ```
 
 ## Tailwind and UI
@@ -142,7 +148,7 @@ Run `npx biome check --write .` before finishing. Config enforces:
 
 - UI async handlers: `try/catch/finally`, clear loading state, show errors via
   `sonner` toasts or inline messages. Never expose raw server errors.
-- Convex functions: check auth via `ctx.auth.getUserIdentity()`, return `null` or
+- Backend functions: check auth via `ctx.auth.getUserIdentity()`, return `null` or
   structured errors.
 - HTTP routes: return JSON with correct status codes.
 - Never log secrets, tokens, or full request bodies with credentials.
@@ -150,7 +156,7 @@ Run `npx biome check --write .` before finishing. Config enforces:
 ## Environment variables
 
 Required:
-- `VITE_CONVEX_URL` — set automatically by `npx convex dev`
+- `VITE_API_URL` — empty = same origin; set only if the API lives on another origin
 - At least one AI API key: `DEEPSEEK_API_KEY`, `XAI_API_KEY`, `MOONSHOT_API_KEY`,
   or `OPENAI_API_KEY`
 - `RESEND_API_KEY` — for auth emails (OTP, password reset)
@@ -161,32 +167,17 @@ Dev-only:
 
 ## Deployment
 
-- **Railway** (primary): uses Nixpacks. Build runs `npx convex codegen` then
-  `npx vite build`. Serves `dist/` with `serve`.
 - **Vercel**: SPA rewrite to `index.html`. Build command is `npm run build`.
-- **Docker (self-hosted, Hermes Contabo VPS)**: `docker-compose.prod.yml` builds
-  the SPA with the root `Dockerfile` (Vite build → nginx) and serves it on port
-  3000. `docker/nginx.conf` must keep the COOP/COEP headers — the in-browser
+- **Docker (self-hosted, Hermes Contabo VPS — primary)**: `docker-compose.prod.yml`
+  builds the api service from `server/Dockerfile` and the SPA with the root
+  `Dockerfile` (Vite build → nginx). Web serves on port 3002 and the api on
+  4101, both bound to the Docker gateway IP and reached through the host Caddy. `docker/nginx.conf` must keep the COOP/COEP headers — the in-browser
   WebContainer sandbox will not boot without cross-origin isolation. Agent
   sandbox containers come from `docker/worker.Dockerfile` via
   `.kilo/workers/manager.js`. Runbook: `docs/deploy-hermes.md`.
 
 ## Secrets
 
-Never commit `.env.local`, private keys (including `JWT_PRIVATE_KEY`), API keys,
+Never commit `.env.local`, private keys, API keys,
 or tokens. Treat GitHub tokens, AI keys, email provider keys, and JWT private
 keys as secrets.
-
-<!-- convex-ai-start -->
-
-This project uses [Convex](https://convex.dev) as its backend.
-
-When working on Convex code, **always read
-`convex/_generated/ai/guidelines.md` first** for important guidelines on
-how to correctly use Convex APIs and patterns. The file contains rules that
-override what you may have learned about Convex from training data.
-
-Convex agent skills for common tasks can be installed by running
-`npx convex ai-files install`.
-
-<!-- convex-ai-end -->

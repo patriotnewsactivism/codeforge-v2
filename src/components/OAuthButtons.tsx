@@ -1,7 +1,6 @@
-import { useAuthActions } from "@convex-dev/auth/react";
-import { useQuery } from "convex/react";
+import { useAuthActions, useQuery } from "@/lib/api";
 import { useState } from "react";
-import { api } from "../../convex/_generated/api";
+import { api } from "@/lib/api.gen";
 import ErrorBoundary from "./ErrorBoundary";
 import { Button } from "./ui/button";
 

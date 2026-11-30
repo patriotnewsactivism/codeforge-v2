@@ -7,8 +7,8 @@ Context file for AI coding agents working in this repository.
 **CodeForge V2** is an AI-powered coding platform with multi-model chat, live
 in-browser preview, multi-agent build mode, and real-time collaboration. Users
 create projects, edit code in a Monaco-based IDE, chat with AI models, and
-autonomously build full applications — all backed by Convex for real-time
-state, auth, and serverless functions.
+autonomously build full applications — all backed by the Docker
+backend (plain Node HTTP + SSE) for real-time state, auth, and functions.
 
 **Live:** [code.donmatthews.live](https://code.donmatthews.live)
 
@@ -27,18 +27,18 @@ the build pipeline.
 | Frontend   | React 19, TypeScript (strict), Vite 7, Tailwind CSS v4, shadcn/ui |
 | Editor     | Monaco Editor (`@monaco-editor/react`)                            |
 | Routing    | React Router v7                                                   |
-| Backend    | Convex 1.41 (real-time DB, auth, serverless functions, HTTP)      |
-| Auth       | `@convex-dev/auth` with email OTP (Resend)                        |
+| Backend    | Docker backend: Node HTTP + SSE, JSON file store (`server/`)        |
+| Auth       | Password + email OTP (Resend), GitHub/Google OAuth                 |
 | Payments   | Stripe                                                            |
 | Lint/Fmt   | Biome (replaces ESLint + Prettier)                                |
-| Unit Tests | Vitest + `convex-test` (edge-runtime environment)                 |
+| Unit Tests | Vitest (edge-runtime); backend suites in `server/test/` (node:test) |
 | E2E/Smoke  | Playwright + Bun (`scripts/`)                                     |
 
 ## Autonomous Build System
 
 This is the core differentiator — the system that lets CodeForge build
 applications from natural-language prompts the way Replit Agent, Base44, and
-Cursor do. All logic lives in `convex/`.
+Cursor do. All logic lives in `server/functions/`.
 
 ### Architecture Overview
 
@@ -59,7 +59,7 @@ User prompt
               └──────────┘              └─────────────┘  └────────────┘
 ```
 
-### AI Router — Model Registry & Fallback (`convex/ai.ts`)
+### AI Router — Model Registry & Fallback (`server/functions/ai.ts`)
 
 The central AI dispatch layer. Every agent call goes through
 `callAIWithFallback()`, which tries the requested model then walks a
@@ -104,7 +104,7 @@ quotas) → Cerebras (free) → Cohere → Mistral → GitHub Models → OpenRou
 free → paid last resort (Kimi, GPT-4o-mini). Lifetime (BYOK) users: chain is
 filtered to only models their supplied keys can serve.
 
-### Agent Roles (`convex/agentRoles.ts`)
+### Agent Roles (`server/functions/agentRoles.ts`)
 
 21 specialized agent personas, each with a tuned system prompt, tool access
 list, token budget, model tier preference, and execution phase:
@@ -136,7 +136,7 @@ list, token budget, model tier preference, and execution phase:
 **Model tiers → profile routing:** `heavy`→Cohere/Anthropic, `code`→Cerebras,
 `fast`→Groq, `creative`→auto, `deterministic`→lowest temperature.
 
-### v2 Tool-Calling Engine (`convex/engine.ts`)
+### v2 Tool-Calling Engine (`server/functions/engine.ts`)
 
 The canonical execution engine (supersedes deprecated `buildLoop.ts`).
 Agents use **structured tool calls**, not text parsing:
@@ -166,7 +166,7 @@ AI returns JSON tool calls → engine executes tools → results feed back → A
 Every tool call passes through **Sentry** (safety check) and optionally
 **Debate** (guardrail for destructive/sensitive operations) before execution.
 
-### Orchestrator — Task Decomposition & Dispatch (`convex/orchestrator.ts`)
+### Orchestrator — Task Decomposition & Dispatch (`server/functions/orchestrator.ts`)
 
 The brain of the autonomous swarm:
 
@@ -177,7 +177,7 @@ The brain of the autonomous swarm:
 4. **Dispatches tasks** respecting dependency order and parallelism factor
 5. **Monitors progress** and re-plans on failure
 
-### Spawn Engine — Parallel Shard Decomposition (`convex/spawnEngine.ts`)
+### Spawn Engine — Parallel Shard Decomposition (`server/functions/spawnEngine.ts`)
 
 Scales CodeForge from "build a button" to "build a full SaaS platform". For
 epic-complexity tasks:
@@ -189,13 +189,13 @@ epic-complexity tasks:
 4. **Completed shard context feeds forward** to dependent shards
 5. **Merge** outputs via configurable strategy (concatenate, reconcile, layer)
 
-### Planner — ACSE (`convex/planner.ts`)
+### Planner — ACSE (`server/functions/planner.ts`)
 
 The Autonomous Software Completion Engine (Phase 3). Converts X-Ray findings
 and completion scores into a dependency-aware execution DAG of work items with
 priority, impact, effort, and risk estimates.
 
-### Provider System — External Runtimes (`convex/providers/types.ts`)
+### Provider System — External Runtimes (`server/functions/providers/types.ts`)
 
 Unified `AgentProvider` interface that can route to external agent runtimes in
 addition to internal LLM calls:
@@ -212,7 +212,7 @@ addition to internal LLM calls:
 Provider selection considers task type, cost budget, availability, and BYOK
 keys via `selectProvider()`.
 
-### Swarm — Railway Orchestrator (`convex/swarm.ts`)
+### Swarm — Railway Orchestrator (`server/functions/swarm.ts`)
 
 HTTP-callable mutations/queries for the external Railway orchestrator
 process. All endpoints authenticated via `RAILWAY_ORCHESTRATOR_SECRET` Bearer
@@ -222,11 +222,11 @@ token. Manages swarm task queue, sub-agent spawning, and status reporting.
 
 | Guardrail | File | Purpose |
 |-----------|------|---------|
-| **Sentry** | `convex/sentry.ts` | Pre-execution safety check on every tool call — blocks dangerous operations, flags sensitive paths |
-| **Debate** | `convex/debate.ts` | Multi-agent debate approval for destructive operations (file deletion, sensitive path access) |
-| **Reflection** | `convex/reflection.ts` | Self-healing: monitors agent output, re-plans on failure, nightly reflection cycle (currently disabled — free-tier limits) |
+| **Sentry** | `server/functions/sentry.ts` | Pre-execution safety check on every tool call — blocks dangerous operations, flags sensitive paths |
+| **Debate** | `server/functions/debate.ts` | Multi-agent debate approval for destructive operations (file deletion, sensitive path access) |
+| **Reflection** | `server/functions/reflection.ts` | Self-healing: monitors agent output, re-plans on failure, nightly reflection cycle (currently disabled — free-tier limits) |
 
-### v1 Multi-Agent Pipeline (`convex/agents.ts`)
+### v1 Multi-Agent Pipeline (`server/functions/agents.ts`)
 
 The sequential 9-agent pipeline (Planner → UI → Mobile → Logic → Debug →
 Feature → Test → Reviewer → QA) with GitHub auto-PR. Still functional but
@@ -259,27 +259,28 @@ Active profiles:
 
 ```sh
 npm ci                 # Install dependencies
-npx convex dev         # Start Convex backend + codegen watch (sets VITE_CONVEX_URL)
 npm run dev            # Vite dev server with HMR
-npm run build          # Production build (requires convex/_generated)
+npm run build          # Production build
 npm run preview        # Preview production build on port 4173
 ```
+
+The backend runs separately — locally with `node server/server.js`
+(port 4101), or as the `api` service in `docker-compose.prod.yml`.
 
 > **Note:** `npm install` uses `--legacy-peer-deps` in production builds
 > (see `nixpacks.toml`). Locally, `npm ci` should work, but if you hit peer
 > dependency conflicts, use `npm install --legacy-peer-deps`.
 
-Convex is a hard dependency — there is no offline fallback. Every environment
-requires `VITE_CONVEX_URL`.
+The backend is the Docker `api` service — there is no hosted fallback.
+The SPA calls it same-origin; `VITE_API_URL` stays empty unless the API
+lives on another origin.
 
 ### Type Checking
 
-Two separate TypeScript projects must both pass — the root `tsconfig.json`
-does not include `convex/`:
+Type checking is a single project:
 
 ```sh
 npx tsc -b                        # App + Node configs (root tsconfig)
-npx tsc -p convex/tsconfig.json   # Convex functions (separate tsconfig)
 ```
 
 ### Linting & Formatting
@@ -292,19 +293,25 @@ npx biome format . --write     # Format only
 
 Biome config (`biome.json`) enforces: 2-space indent, 80-char width, double
 quotes, semicolons, arrow parens as-needed, organize imports on save. Ignores:
-`scripts/`, `convex/_generated/`, `dist/`.
+`scripts/`, `dist/`.
 
 ### Testing
 
-Unit tests (Vitest, edge-runtime, Convex functions). Test files in `convex/`
-matching `convex/**/*.test.ts`:
+Unit tests (Vitest, edge-runtime). Test files in `src/` matching
+`src/**/*.test.ts`:
 
 ```sh
 npm run test                   # Runs: vitest run
 ```
 
-Existing tests: `chat.test.ts`, `files.test.ts`, `limits.test.ts`,
-`projects.test.ts`, `tasks.test.ts` (excluded from `convex/tsconfig.json`).
+Smoke test: `src/lib/api.test.ts` asserts the generated `api` object
+contains the known backend modules.
+
+Backend suites (node:test) live in `server/test/`:
+
+```sh
+node --test server/test/
+```
 
 Smoke tests (Bun + Playwright, requires build first):
 
@@ -319,18 +326,15 @@ Set `IS_PREVIEW=true` to enable test credential login for smoke tests.
 
 `.github/workflows/ci.yml` runs on every push/PR to `main`:
 1. **Lint** — `npx biome check .`
-2. **Type Check** — `npx tsc -b` AND `npx tsc -p convex/tsconfig.json`
-3. **Build** — `npm run build` (best-effort codegen, falls back to committed
-   `convex/_generated`)
+2. **Type Check** — `npx tsc -b`
+3. **Build** — `npm run build`
 4. **Test** — `npm run test` (Vitest)
-5. **Deploy Convex** — `npx convex deploy` (main branch only, needs
-   `CONVEX_DEPLOY_KEY`)
 
 ## Environment Variables
 
 | Variable | Purpose | Required |
 |----------|---------|----------|
-| `VITE_CONVEX_URL` | Convex deployment URL (set by `convex dev`) | Yes |
+| `VITE_API_URL` | API origin baked into the SPA bundle (empty = same origin) | No |
 | `CEREBRAS_API_KEY` | Cerebras free tier (DEFAULT_MODEL provider) | Yes* |
 | `GROQ_API_KEY` | Groq free tier (fallback chain) | Yes* |
 | `QWENCLOUD_API_KEY` | Qwen Cloud paid tier | Yes* |
@@ -346,7 +350,6 @@ Set `IS_PREVIEW=true` to enable test credential login for smoke tests.
 | `OPENROUTER_API_KEY` | OpenRouter free + paid models | No |
 | `KILOCODE_API_KEY` | Kilo Code free tier | No |
 | `RESEND_API_KEY` | Auth emails (OTP, password reset) | Yes |
-| `JWT_PRIVATE_KEY` | Auth JWT signing (RSA 2048) | Yes |
 | `RAILWAY_ORCHESTRATOR_SECRET` | Swarm HTTP route auth | Yes |
 | `IS_PREVIEW` | Enable test login (dev only, never prod) | No |
 
@@ -355,20 +358,16 @@ they power the free-tier default model and fallback chain.
 
 ## Development Conventions
 
-### Convex
+### Docker backend
 
-- **Always read `convex/_generated/ai/guidelines.md` before writing Convex
-  code.** It contains rules that override general Convex knowledge.
-- Auth uses `@convex-dev/auth` with `ConvexAuthProvider` in `src/main.tsx`
-  (not plain `ConvexProvider`).
-- Convex functions must check auth via `ctx.auth.getUserIdentity()`.
+- Backend functions live in `server/functions/` and run on the local runtime
+  (`server/runtime/`) with compatibility shims (`server/shims/`).
+- Auth uses password + email OTP (Resend) and GitHub/Google OAuth; backend
+  functions must check auth via `ctx.auth.getUserIdentity()`.
 - HTTP routes require `RAILWAY_ORCHESTRATOR_SECRET` Bearer token for swarm
   orchestrator endpoints; auth routes are exempt.
-- Run `npx convex codegen` before `vite build` in production (automatic during
-  `npx convex dev`).
-- Crons are defined in `convex/crons.ts`. AI-heavy crons are currently
-  disabled to stay within free-tier limits; only the task-queue scheduler
-  (30s interval) is active.
+- The live cron is the task-queue scheduler (30s interval), implemented in
+  `server/server.js`. AI-heavy crons stay disabled.
 
 ### Autonomous Build — Working with the Agent System
 
@@ -409,9 +408,9 @@ Order: external packages → `@/` aliases → relative imports.
 ```ts
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
-// Convex generated files use relative imports:
-import { api } from "../../convex/_generated/api";
-import type { Doc } from "../../convex/_generated/dataModel";
+// Generated backend function map (client side):
+import { api } from "@/lib/api.gen";
+import type { Doc } from "@/lib/dataModel";
 ```
 
 ### Styling
@@ -428,7 +427,7 @@ import type { Doc } from "../../convex/_generated/dataModel";
 - `vite.config.ts` sets COOP/COEP headers (`credentialless`) for the
   in-browser WebContainer sandbox. Required for live preview.
 - Vendor libraries are manually chunked (React, Monaco, Recharts, Framer
-  Motion, Convex, Radix).
+  Motion, Radix).
 
 ### Formatting (Biome)
 
@@ -440,13 +439,13 @@ as-needed, organize imports on save.
 
 - UI async handlers: `try/catch/finally`, clear loading state, show errors via
   `sonner` toasts or inline messages. Never expose raw server errors.
-- Convex functions: return `null` or structured errors.
+- Backend functions: return `null` or structured errors.
 - HTTP routes: return JSON with correct status codes.
 - Never log secrets, tokens, or full request bodies with credentials.
 
 ### Security
 
-- Never commit `.env.local`, private keys (`JWT_PRIVATE_KEY`), API keys, or
+- Never commit `.env.local`, private keys, API keys, or
   tokens.
 - Treat GitHub tokens, AI keys, email provider keys, and JWT private keys as
   secrets.
@@ -455,13 +454,12 @@ as-needed, organize imports on save.
 
 Lifetime-plan users supply their own AI provider API keys instead of using
 the platform's shared keys. See `BYOK_IMPLEMENTATION.md` for the full design
-and `convex/apiKeys.ts` + `convex/lib/byok.ts` for the implementation (key
+and `server/functions/apiKeys.ts` + `server/functions/lib/byok.ts` for the implementation (key
 validation, obfuscated storage, per-provider routing).
 
 ## Deployment
 
-- **Railway** (primary): Nixpacks, Node 20. Build: `npx convex codegen` →
-  `npx vite build`. Serves `dist/` with `serve` (SPA mode).
+- **Docker (Hermes Contabo VPS — primary)**: `docker-compose.prod.yml` builds the api service (`server/Dockerfile`) and the SPA (root `Dockerfile` → nginx). See `docs/deploy-hermes.md`.
 - **Vercel**: SPA rewrite to `index.html`. Build: `npm run build`.
 
 ## Directory Structure
@@ -470,10 +468,11 @@ validation, obfuscated storage, per-provider routing).
 |----------|---------|
 | `src/` | Vite SPA: pages, components, hooks, contexts, lib |
 | `src/components/ui/` | shadcn/ui primitives (generated; do not hand-edit) |
-| `convex/` | Backend: schema, queries, mutations, actions, HTTP routes, auth, crons (~75 modules) |
-| `convex/_generated/` | Auto-generated Convex code (do not hand-edit) |
-| `convex/lib/` | Shared backend helpers (`byok.ts`) |
-| `convex/providers/` | AI provider type definitions (`types.ts`) |
+| `server/` | Docker backend: HTTP + SSE server, runtime, shims |
+| `server/functions/` | Backend: schema, queries, mutations, actions, HTTP routes, auth, crons (~69 modules) |
+| `server/functions/_generated/` | Generated function registry (do not hand-edit) |
+| `server/functions/lib/` | Shared backend helpers (`byok.ts`) |
+| `server/functions/providers/` | AI provider type definitions (`types.ts`) |
 | `scripts/` | Bun + Playwright smoke tests and operational scripts |
 | `.kilo/` | Kilo orchestrator metadata (do not delete) |
 
@@ -483,6 +482,5 @@ validation, obfuscated storage, per-provider routing).
 |------|---------|
 | `PROJECT_CHAPTERS.md` | Full file-by-file architecture map |
 | `BYOK_IMPLEMENTATION.md` | Bring Your Own Key design and implementation |
-| `convex/README.md` | Convex function-writing basics |
-| `convex/_generated/ai/guidelines.md` | Project-specific Convex conventions (authoritative) |
+| `server/README.md` | Docker backend: server, runtime, shims, env vars |
 | `AGENTS.md` | Agent-specific conventions (mirrors this file) |

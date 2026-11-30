@@ -1,6 +1,6 @@
 import Editor, { type OnMount } from "@monaco-editor/react";
 import { useCallback, useEffect, useRef } from "react";
-import type { Doc } from "../../../convex/_generated/dataModel";
+import type { Doc } from "@/lib/dataModel";
 
 interface CodeEditorProps {
   file: Doc<"files"> | null;
