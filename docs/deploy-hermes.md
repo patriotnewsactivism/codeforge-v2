@@ -76,6 +76,21 @@ gateway IP:
 - Confirm the host Caddyfile block for `code.donmatthews.live` exists before
   announcing the site live.
 
+### Reloading the host Caddy
+
+There is **no** `caddy` systemd unit on Hermes, so `systemctl reload caddy`
+does nothing. Validate and reload the container instead:
+
+```sh
+docker exec apex-contabo-caddy-1 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+docker exec apex-contabo-caddy-1 caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+docker logs --tail 50 apex-contabo-caddy-1   # watch for "certificate obtained"
+```
+
+Caddy issues the certificate by itself once DNS points at the VPS and the site
+block is loaded. A `tlsv1 alert internal error` on 443 means Caddy has no
+certificate for that name yet.
+
 Prerequisites, once:
 
 1. **DNS** — an `A` (and `AAAA` if the VPS has IPv6) record for
