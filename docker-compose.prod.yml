@@ -26,7 +26,9 @@ services:
     image: codeforge/web:latest
     restart: unless-stopped
     ports:
-      - "${WEB_PORT:-3000}:80"
+      # Behind Caddy (profile "tls") set WEB_BIND=127.0.0.1 in .env so the
+      # app is only reachable through HTTPS, not on the raw port.
+      - "${WEB_BIND:-0.0.0.0}:${WEB_PORT:-3000}:80"
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
       interval: 30s
@@ -52,6 +54,8 @@ services:
       # Set DOMAIN in .env for real certificates; "localhost" only serves a
       # self-signed cert for local smoke tests of the tls profile.
       DOMAIN: ${DOMAIN:-localhost}
+      # Optional ACME contact address (see docker/caddy/Caddyfile).
+      ACME_EMAIL: ${ACME_EMAIL:-}
     ports:
       - "80:80"
       - "443:443"
@@ -60,6 +64,19 @@ services:
       - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
+    healthcheck:
+      # Caddy's admin API on localhost:2019 answers only when the process is
+      # actually serving, and unlike the site it needs no valid certificate.
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2019/config/"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
 
 volumes:
   caddy_data:

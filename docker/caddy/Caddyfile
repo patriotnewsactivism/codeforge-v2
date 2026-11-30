@@ -1,8 +1,43 @@
-# Optional TLS front door for the CodeForge stack (compose profile "tls").
-# Caddy obtains and renews the certificate for $DOMAIN automatically, then
-# proxies to the nginx container, which keeps the sandbox isolation headers.
+# TLS front door for CodeForge on the Hermes VPS (compose profile "tls").
+#
+#   echo "DOMAIN=code.donmatthews.live" >> .env
+#   docker compose -f docker-compose.prod.yml --profile tls up -d
+#
+# Caddy fetches and renews a Let's Encrypt certificate for $DOMAIN (requires
+# DNS pointing at this server and inbound 80/443), redirects plain HTTP to
+# HTTPS, and proxies to the nginx container, which keeps the WebContainer
+# cross-origin isolation headers intact.
+{
+	# Optional: set ACME_EMAIL in .env and uncomment for certificate expiry
+	# notices. Caddy registers fine without a contact address.
+	# email {$ACME_EMAIL}
+}
 
 {$DOMAIN} {
 	encode zstd gzip
-	reverse_proxy web:80
+
+	header {
+		# TLS ends here, so this is the only place HSTS can be set.
+		Strict-Transport-Security "max-age=31536000; includeSubDomains"
+		-Server
+	}
+
+	log {
+		output stdout
+		format console
+	}
+
+	# Caddy sets X-Forwarded-For/Proto/Host and upgrades WebSockets itself.
+	reverse_proxy web:80 {
+		transport http {
+			dial_timeout 5s
+			response_header_timeout 30s
+		}
+
+		# Probe the app itself so the upstream recovers after a rebuild
+		# instead of staying marked down.
+		health_uri /healthz
+		health_interval 30s
+		health_timeout 5s
+	}
 }

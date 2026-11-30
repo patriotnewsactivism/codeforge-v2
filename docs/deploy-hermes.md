@@ -50,19 +50,67 @@ docker compose -f docker-compose.prod.yml ps          # web should be "healthy"
 The app is then served on `http://<server-ip>:3000`. The container health check
 probes `GET /healthz`.
 
-### HTTPS
+### HTTPS with Caddy (`code.donmatthews.live`)
 
-If the VPS has no reverse proxy yet, the bundled Caddy profile obtains a
-Let's Encrypt certificate automatically (ports 80/443 must be open and DNS for
-`DOMAIN` must point at the server):
+The `tls` profile runs [Caddy](https://caddyserver.com) as the public entry
+point. It obtains and renews a Let's Encrypt certificate for `DOMAIN`
+automatically, redirects `http://` to `https://`, adds HSTS, and proxies to the
+nginx container on the internal network — so the WebContainer isolation headers
+still reach the browser.
+
+Prerequisites, once:
+
+1. **DNS** — an `A` (and `AAAA` if the VPS has IPv6) record for
+   `code.donmatthews.live` pointing at the VPS public IP.
+   `dig +short code.donmatthews.live` must return that IP.
+2. **Firewall** — inbound TCP 80 and 443 (and UDP 443 for HTTP/3) open.
+   Port 80 must stay open: Let's Encrypt validates the domain over it and Caddy
+   uses it for HTTP→HTTPS redirects and renewals.
+3. **Nothing else on 80/443** — stop any host-level nginx/Apache first.
+
+Configure `.env`:
 
 ```sh
-echo "DOMAIN=code.yourdomain.com" >> .env
-docker compose -f docker-compose.prod.yml --profile tls up -d
+VITE_CONVEX_URL=https://<deployment>.convex.cloud
+DOMAIN=code.donmatthews.live
+WEB_BIND=127.0.0.1      # keep :3000 off the public interface
+# ACME_EMAIL=you@donmatthews.live   # optional expiry notices
 ```
 
-If nginx/Traefik/Caddy already runs on the host, skip the profile and proxy to
-`127.0.0.1:3000` instead.
+Start the stack with TLS:
+
+```sh
+docker compose -f docker-compose.prod.yml --profile tls up -d --build
+docker compose -f docker-compose.prod.yml ps        # web and caddy both healthy
+```
+
+Verify:
+
+```sh
+curl -sI http://code.donmatthews.live | head -3      # 308 → https://
+curl -sI https://code.donmatthews.live/ | head -5    # 200, strict-transport-security
+curl -sI https://code.donmatthews.live/ | grep -i cross-origin
+#   cross-origin-opener-policy: same-origin
+#   cross-origin-embedder-policy: credentialless
+```
+
+Certificates live in the `caddy_data` volume and renew ~30 days before expiry —
+keep that volume. Logs: `docker compose -f docker-compose.prod.yml logs -f caddy`.
+
+Troubleshooting:
+
+- **No certificate / `challenge failed`** — DNS not pointing here yet, port 80
+  blocked, or a Cloudflare "orange cloud" proxying the record (set it to
+  "DNS only" until the first certificate is issued).
+- **Too many failed validations** — Let's Encrypt rate-limits; fix the cause and
+  wait, or test with `DOMAIN=localhost` (internal self-signed cert).
+- **502 from Caddy** — the `web` container is down or unhealthy:
+  `docker compose -f docker-compose.prod.yml ps web` and its logs.
+
+If the VPS already runs another reverse proxy (nginx/Traefik/Caddy on the host),
+skip the profile, keep `WEB_BIND=127.0.0.1`, and proxy to `127.0.0.1:3000`
+yourself — but reproduce the `Strict-Transport-Security` header and leave the
+nginx COOP/COEP headers untouched.
 
 ## 4. Verify the deployment
 
