@@ -4,3 +4,5 @@ dist
 .env.local
 .vercel
 .env*.local
+server/.build/
+server/data/

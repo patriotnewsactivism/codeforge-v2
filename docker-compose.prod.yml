@@ -1,34 +1,71 @@
-# Production stack for CodeForge on the Hermes Contabo VPS.
+# Production stack for CodeForge dash V2 on the Hermes Contabo VPS.
 #
-#   cp .env.production.example .env        # then set VITE_CONVEX_URL
+#   cp .env.production.example .env        # then fill in the API keys
 #   docker compose -f docker-compose.prod.yml up -d --build
 #
-# Convex Cloud hosts the backend; this stack serves the built SPA on port 3000
-# and, with the "tls" profile, terminates HTTPS in front of it.
+# Two services:
+#   api — the Docker backend (server/server.js), plain Node HTTP + SSE,
+#         JSON file store on the codeforge-v2-data volume. This REPLACES
+#         Convex Cloud; there is no Convex deployment anymore.
+#   web — the built SPA on port 3000 (bound to 127.0.0.1 by default).
 #
-#   docker compose -f docker-compose.prod.yml --profile tls up -d
+# The host Caddy (apex-contabo-caddy-1) is the public front door:
+# code.donmatthews.live proxies /api/*, /http/* and /preview/* to the api
+# service and everything else to web. Do NOT enable the old "tls" profile
+# Caddy here — the host already terminates HTTPS.
 #
 # Agent sandbox containers are built and launched on demand by
 # `.kilo/workers/manager.js`, not by this file:
 #   docker build -f docker/worker.Dockerfile -t codeforge/cadet:latest .
 
-name: codeforge
+name: codeforge-v2
 
 services:
+  api:
+    build:
+      context: .
+      dockerfile: server/Dockerfile
+    image: codeforge-v2/api:latest
+    restart: unless-stopped
+    ports:
+      # Bound to localhost: the api is only reachable through the host Caddy.
+      - "127.0.0.1:${API_PORT:-4101}:4101"
+    volumes:
+      - codeforge-v2-data:/data
+    env_file:
+      - /home/hermes/codeforge-v2.env
+    environment:
+      SITE_URL: ${SITE_URL:-https://code.donmatthews.live}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4101/api/health"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   web:
     build:
       context: .
       dockerfile: Dockerfile
       args:
-        # Required for the build; the Dockerfile fails fast when it is empty so
-        # ops commands (ps, logs, down) still work without it.
-        VITE_CONVEX_URL: ${VITE_CONVEX_URL:-}
-    image: codeforge/web:latest
+        # Empty = the SPA calls /api/* on the same origin (host Caddy proxies
+        # those to the api service). Set an absolute URL only if the API
+        # lives on another origin.
+        VITE_API_URL: ${VITE_API_URL:-}
+    image: codeforge-v2/web:latest
     restart: unless-stopped
     ports:
-      # Behind Caddy (profile "tls") set WEB_BIND=127.0.0.1 in .env so the
-      # app is only reachable through HTTPS, not on the raw port.
-      - "${WEB_BIND:-0.0.0.0}:${WEB_PORT:-3000}:80"
+      # Behind the host Caddy: WEB_BIND=127.0.0.1 so the app is only
+      # reachable through HTTPS, not on the raw port.
+      - "${WEB_BIND:-127.0.0.1}:${WEB_PORT:-3000}:80"
+    depends_on:
+      api:
+        condition: service_started
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://127.0.0.1/healthz"]
       interval: 30s
@@ -41,43 +78,5 @@ services:
         max-size: "10m"
         max-file: "3"
 
-  # Automatic HTTPS in front of the web container. Opt in with --profile tls
-  # and set DOMAIN in .env. Skip it if the VPS already runs a reverse proxy.
-  caddy:
-    image: caddy:2-alpine
-    profiles: ["tls"]
-    restart: unless-stopped
-    depends_on:
-      web:
-        condition: service_healthy
-    environment:
-      # Set DOMAIN in .env for real certificates; "localhost" only serves a
-      # self-signed cert for local smoke tests of the tls profile.
-      DOMAIN: ${DOMAIN:-localhost}
-      # Optional ACME contact address (see docker/caddy/Caddyfile).
-      ACME_EMAIL: ${ACME_EMAIL:-}
-    ports:
-      - "80:80"
-      - "443:443"
-      - "443:443/udp"
-    volumes:
-      - ./docker/caddy/Caddyfile:/etc/caddy/Caddyfile:ro
-      - caddy_data:/data
-      - caddy_config:/config
-    healthcheck:
-      # Caddy's admin API on localhost:2019 answers only when the process is
-      # actually serving, and unlike the site it needs no valid certificate.
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:2019/config/"]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-      start_period: 10s
-    logging:
-      driver: json-file
-      options:
-        max-size: "10m"
-        max-file: "3"
-
 volumes:
-  caddy_data:
-  caddy_config:
+  codeforge-v2-data:

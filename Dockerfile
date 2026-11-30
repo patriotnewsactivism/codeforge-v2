@@ -1,27 +1,24 @@
 # syntax=docker/dockerfile:1
 #
-# Production image for the CodeForge web app (React + Vite SPA).
+# Production image for the CodeForge dash V2 web app (React + Vite SPA).
 #
-# The Convex backend stays on Convex Cloud — this image only serves the built
-# static bundle behind nginx. `convex/_generated` is committed, so the build
-# needs no Convex deployment or deploy key.
+# The backend is the Docker backend on Hermes (server/server.js) — no Convex.
+# The SPA talks to it same-origin: VITE_API_URL is empty by default, so the
+# browser calls /api/* on this same host and the host Caddy proxies those to
+# the backend container. Set VITE_API_URL only if the API lives on another
+# origin.
 #
-# Build:  docker build --build-arg VITE_CONVEX_URL=https://<deployment>.convex.cloud -t codeforge/web .
+# Build:  docker build -t codeforge-v2/web .
 # Or:     docker compose -f docker-compose.prod.yml up -d --build
 
 # ── Build stage ──────────────────────────────────────────────────────────────
 FROM node:22-bookworm-slim AS build
 WORKDIR /app
 
-# Vite bakes the Convex deployment URL into the bundle at build time. A real
-# process env var wins over any .env file, so this cannot be shadowed.
-ARG VITE_CONVEX_URL
-ENV VITE_CONVEX_URL=${VITE_CONVEX_URL}
-# Fail the build loudly instead of shipping a bundle that cannot reach Convex.
-RUN test -n "$VITE_CONVEX_URL" || { \
-      echo "ERROR: --build-arg VITE_CONVEX_URL is required (see .env.production.example)" >&2; \
-      exit 1; \
-    }
+# Optional: a non-empty value bakes an absolute API origin into the bundle.
+# Empty (default) = same origin as the SPA.
+ARG VITE_API_URL=""
+ENV VITE_API_URL=${VITE_API_URL}
 
 # Dependency layer — cached until the lockfile changes. The project's CI uses
 # `npm install --legacy-peer-deps`, so keep that here too.
