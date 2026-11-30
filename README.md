@@ -2,8 +2,8 @@
 
 AI-powered coding platform with multi-model chat, live in-browser preview, multi-agent build mode, and real-time collaboration.
 
-- **Stack:** React + TypeScript + Vite + Convex + Tailwind CSS + Monaco Editor + shadcn/ui
-- **Backend:** [Convex](https://convex.dev) — real-time database, auth, and serverless functions. See `convex/README.md` for the Convex function-writing basics, and `convex/_generated/ai/guidelines.md` for project-specific Convex conventions.
+- **Stack:** React + TypeScript + Vite + Tailwind CSS + Monaco Editor + shadcn/ui
+- **Backend:** Docker backend on Hermes — plain Node HTTP + SSE server (`server/server.js`), JSON file store on the `codeforge-v2-data` volume. The SPA calls it same-origin (`/api/*`); `VITE_API_URL` stays empty unless the API lives on another origin. Backend functions live in `server/functions/` (ported from the old hosted backend); see `server/README.md`.
 - **Live:** [code.donmatthews.live](https://code.donmatthews.live) (also aliased at codeforge-v2.vercel.app)
 - **Architecture reference:** see `PROJECT_CHAPTERS.md` for a full file-by-file map of every subsystem (auth, projects, file system/editor, AI chat, multi-agent build loop, deployment, billing, etc.)
 
@@ -11,16 +11,15 @@ AI-powered coding platform with multi-model chat, live in-browser preview, multi
 
 ```bash
 npm install
-npx convex dev   # starts the Convex backend, generates convex/_generated
 npm run dev      # starts the Vite dev server
 ```
 
-Requires `VITE_CONVEX_URL` to be set (via `npx convex dev` or `.env.local`) — there is no offline/local-storage fallback mode; Convex is a hard dependency in every environment.
+The backend is the `api` service in `docker-compose.prod.yml` (`server/server.js` on port 4101). See `server/README.md` for the backend and `docs/deploy-hermes.md` for the production stack.
 
 ## Testing & CI
 
-`.github/workflows/ci.yml` runs lint (Biome), typecheck (`tsc -b` at root **and** `tsc -p convex/tsconfig.json` — the root tsconfig does not include `convex/`, so both must be checked separately), build, and tests (Vitest) on every push/PR to `main`, then deploys to Convex production on `main`.
+`.github/workflows/ci.yml` runs lint (Biome), typecheck (`tsc -b`), build, and tests (Vitest) on every push/PR to `main`. Backend suites live in `server/test/` (node:test — run with `node --test server/test/`).
 
 ## BYOK (Bring Your Own Key)
 
-Lifetime-plan users supply their own AI provider API keys instead of using the platform's shared keys. See `BYOK_IMPLEMENTATION.md` for the full design, and `convex/apiKeys.ts` for the implementation (key validation, obfuscated storage, per-provider routing).
+Lifetime-plan users supply their own AI provider API keys instead of using the platform's shared keys. See `BYOK_IMPLEMENTATION.md` for the full design, and `server/functions/apiKeys.ts` for the implementation (key validation, obfuscated storage, per-provider routing).

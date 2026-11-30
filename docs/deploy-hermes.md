@@ -1,16 +1,24 @@
 # Deploying CodeForge on Hermes (Contabo VPS, Docker)
 
-The production stack is two pieces:
+The production stack is two services in `docker-compose.prod.yml`:
 
 | Piece | Where it runs | Config |
 | --- | --- | --- |
-| Web app (React SPA) | nginx container on the VPS | `Dockerfile`, `docker/nginx.conf`, `docker-compose.prod.yml` |
-| Convex backend (database, auth, functions) | Convex Cloud — **not** on the VPS | `convex/`, deployed by CI on `main` |
-| Agent sandbox (isolated worker containers) | spawned on the VPS by `.kilo/orchestrator.js` | `docker/worker.Dockerfile`, `.kilo/workers/manager.js` |
+| API backend (Node HTTP + SSE server, JSON file store) | `api` container on the VPS | `server/Dockerfile`, `docker-compose.prod.yml` |
+| Web app (React SPA) | `web` container (nginx) on the VPS | `Dockerfile`, `docker/nginx.conf`, `docker-compose.prod.yml` |
+| Agent sandbox (isolated worker containers) | spawned on the VPS by `.kilo/workers/manager.js` | `docker/worker.Dockerfile`, `.kilo/workers/manager.js` |
 
-The VPS therefore only serves static files and runs throwaway sandbox containers;
-it needs no database, no Convex deployment and no AI keys. AI keys, `RESEND_API_KEY`,
-`JWT_PRIVATE_KEY` etc. live on the Convex deployment, not here.
+State lives in the `codeforge-v2-data` Docker volume (mounted at `/data` in
+the api container). AI provider keys, `RESEND_API_KEY`, Stripe keys and OAuth
+secrets live in `/home/hermes/codeforge-v2.env` (the api service's `env_file`
+on the host), not in the repo.
+
+The host Caddy (`apex-contabo-caddy-1`) is the public front door:
+`code.donmatthews.live` proxies `/api/*`, `/http/*` and `/preview/*` to the
+api service and everything else to web. Both containers bind to the Docker
+gateway IP (`172.18.0.1`) — api on `:4101`, web on `:3002` — so the app is
+only reachable through HTTPS, not on the raw ports. Do NOT add a bundled
+Caddy/tls profile to this compose file — the host already terminates HTTPS.
 
 ## 1. Prerequisites on the server
 
@@ -33,30 +41,55 @@ sudo usermod -aG docker "$USER"   # then log out and back in
 git clone https://github.com/patriotnewsactivism/codeforge-v2.git
 cd codeforge-v2
 cp .env.production.example .env
-$EDITOR .env        # set VITE_CONVEX_URL to the production Convex deployment
+$EDITOR .env        # set VITE_API_URL (empty = same origin) and the ports
 ```
 
-`VITE_CONVEX_URL` is baked into the bundle at **build** time, so changing it
-requires a rebuild (step 3), not just a restart. Find the value in the Convex
-dashboard, or in the repo's `.env.local` as `VITE_CONVEX_URL`.
+`.env` holds compose-time variables only (`VITE_API_URL`, `SITE_URL`,
+`WEB_PORT`, `WEB_BIND`, `API_PORT`). The api service's secrets come from
+`/home/hermes/codeforge-v2.env` — create it on the host with the keys listed
+in `.env.production.example` before starting the stack.
+
+`VITE_API_URL` is baked into the bundle at **build** time, so changing it
+requires a rebuild (step 3), not just a restart. Empty means the SPA calls
+`/api/*` on the same origin and the host Caddy proxies those to the api
+service.
 
 ## 3. Build and start
 
 ```sh
 docker compose -f docker-compose.prod.yml up -d --build
-docker compose -f docker-compose.prod.yml ps          # web should be "healthy"
+docker compose -f docker-compose.prod.yml ps          # api and web should be "healthy"
 ```
 
-The app is then served on `http://<server-ip>:3000`. The container health check
-probes `GET /healthz`.
+The app is then served on `https://code.donmatthews.live` through the host
+Caddy. The api health endpoint is `GET /api/health` on `:4101`; the web
+container health check probes `GET /healthz`.
 
-### HTTPS with Caddy (`code.donmatthews.live`)
+### HTTPS (host Caddy, `code.donmatthews.live`)
 
-The `tls` profile runs [Caddy](https://caddyserver.com) as the public entry
-point. It obtains and renews a Let's Encrypt certificate for `DOMAIN`
-automatically, redirects `http://` to `https://`, adds HSTS, and proxies to the
-nginx container on the internal network — so the WebContainer isolation headers
-still reach the browser.
+Hermes already runs Caddy on the host, so do **not** start a bundled one.
+The host Caddy terminates TLS and forwards to the containers on the Docker
+gateway IP:
+
+- `code.donmatthews.live` → web container (`172.18.0.1:3002`) for the SPA,
+  `/api/*`, `/http/*` and `/preview/*` → api container (`172.18.0.1:4101`).
+- Confirm the host Caddyfile block for `code.donmatthews.live` exists before
+  announcing the site live.
+
+### Reloading the host Caddy
+
+There is **no** `caddy` systemd unit on Hermes, so `systemctl reload caddy`
+does nothing. Validate and reload the container instead:
+
+```sh
+docker exec apex-contabo-caddy-1 caddy validate --config /etc/caddy/Caddyfile --adapter caddyfile
+docker exec apex-contabo-caddy-1 caddy reload --config /etc/caddy/Caddyfile --adapter caddyfile
+docker logs --tail 50 apex-contabo-caddy-1   # watch for "certificate obtained"
+```
+
+Caddy issues the certificate by itself once DNS points at the VPS and the site
+block is loaded. A `tlsv1 alert internal error` on 443 means Caddy has no
+certificate for that name yet.
 
 Prerequisites, once:
 
@@ -68,22 +101,6 @@ Prerequisites, once:
    uses it for HTTP→HTTPS redirects and renewals.
 3. **Nothing else on 80/443** — stop any host-level nginx/Apache first.
 
-Configure `.env`:
-
-```sh
-VITE_CONVEX_URL=https://<deployment>.convex.cloud
-DOMAIN=code.donmatthews.live
-WEB_BIND=127.0.0.1      # keep :3000 off the public interface
-# ACME_EMAIL=you@donmatthews.live   # optional expiry notices
-```
-
-Start the stack with TLS:
-
-```sh
-docker compose -f docker-compose.prod.yml --profile tls up -d --build
-docker compose -f docker-compose.prod.yml ps        # web and caddy both healthy
-```
-
 Verify:
 
 ```sh
@@ -94,67 +111,18 @@ curl -sI https://code.donmatthews.live/ | grep -i cross-origin
 #   cross-origin-embedder-policy: credentialless
 ```
 
-Certificates live in the `caddy_data` volume and renew ~30 days before expiry —
-keep that volume. Logs: `docker compose -f docker-compose.prod.yml logs -f caddy`.
-
-Troubleshooting:
-
-- **No certificate / `challenge failed`** — DNS not pointing here yet, port 80
-  blocked, or a Cloudflare "orange cloud" proxying the record (set it to
-  "DNS only" until the first certificate is issued).
-- **Too many failed validations** — Let's Encrypt rate-limits; fix the cause and
-  wait, or test with `DOMAIN=localhost` (internal self-signed cert).
-- **502 from Caddy** — the `web` container is down or unhealthy:
-  `docker compose -f docker-compose.prod.yml ps web` and its logs.
-
-### Existing Caddy (current Hermes setup)
-
-Hermes already runs Caddy in its own container, so do **not** start the bundled
-one — leave `--profile tls` off or the two fight over ports 80/443. That Caddy
-terminates TLS and forwards to the web container:
-
-- Keep the web port published (`WEB_BIND=0.0.0.0`, the default) so the Caddy
-  container can reach it through the host gateway. Do not open 3000 in the
-  Contabo firewall — only 80/443 are public.
-- From a bridge-network Caddy, proxy to `host.docker.internal:3000` (that
-  container needs `extra_hosts: ["host.docker.internal:host-gateway"]`), or to
-  the app container name on a shared network. `127.0.0.1:3000` inside the Caddy
-  container is Caddy itself and will not reach the app.
-
-Caddyfile block:
-
-```
-code.donmatthews.live {
-	encode zstd gzip
-	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
-	reverse_proxy host.docker.internal:3000
-}
-```
-
-There is **no** `caddy` systemd unit on Hermes, so `systemctl reload caddy`
-does nothing. Validate and reload the container instead:
-
-```sh
-docker exec <caddy-container> caddy validate --config /etc/caddy/Caddyfile
-docker exec <caddy-container> caddy reload --config /etc/caddy/Caddyfile
-docker logs --tail 50 <caddy-container>   # watch for "certificate obtained"
-```
-
-Caddy issues the certificate by itself once DNS points at the VPS and the site
-block is loaded — the app container does not need to be up first, and failed
-issuance is retried automatically. A `tlsv1 alert internal error` on 443 means
-Caddy has no certificate for that name yet. Leave the nginx COOP/COEP headers
-alone — they pass through Caddy untouched.
-
 ## 4. Verify the deployment
 
 ```sh
+# API health (from the host, via the Docker gateway IP)
+curl -s http://172.18.0.1:4101/api/health
+
 # App shell + SPA fallback for a deep route
-curl -sI http://127.0.0.1:3000/ | head -1
-curl -s  http://127.0.0.1:3000/project/anything | head -5
+curl -sI http://172.18.0.1:3002/ | head -1
+curl -s  http://172.18.0.1:3002/project/anything | head -5
 
 # The in-browser sandbox needs cross-origin isolation — both headers must be present
-curl -sI http://127.0.0.1:3000/ | grep -i 'cross-origin'
+curl -sI http://172.18.0.1:3002/ | grep -i 'cross-origin'
 #   cross-origin-opener-policy: same-origin
 #   cross-origin-embedder-policy: credentialless
 ```
@@ -195,7 +163,7 @@ logs a warning.
 ```sh
 cd codeforge-v2
 git pull
-docker compose -f docker-compose.prod.yml up -d --build   # rebuilds the SPA
+docker compose -f docker-compose.prod.yml up -d --build   # rebuilds api + web
 docker image prune -f
 ```
 
@@ -205,6 +173,7 @@ Roll back by checking out the previous commit and repeating the rebuild.
 
 ```sh
 docker compose -f docker-compose.prod.yml logs -f web     # request logs
+docker compose -f docker-compose.prod.yml logs -f api     # backend logs
 docker compose -f docker-compose.prod.yml restart web
 docker compose -f docker-compose.prod.yml down            # stop (volumes kept)
 ```

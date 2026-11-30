@@ -97,7 +97,7 @@ const TEMPLATES: Template[] = [
     category: "wtpnews",
     description:
       "WTP News ecosystem — full activist org site with events, resources, donate",
-    techStack: ["React", "Convex", "Stripe"],
+    techStack: ["React", "Docker", "Stripe"],
     deployTime: "~90s",
     stars: 67,
     preview: "https://placehold.co/320x200/111118/f4a832?text=Activist+Hub",
