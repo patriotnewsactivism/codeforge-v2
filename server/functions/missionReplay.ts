@@ -25,11 +25,23 @@ export const recordMissionSnapshot = mutation({
       projectId: args.projectId,
       agentId: args.agentId,
       agentName: args.agentName,
-      agentIcon: args.actionType === "edit_file" ? "✏️" : args.actionType === "run_test" ? "🧪" : "🤖",
+      agentIcon:
+        args.actionType === "edit_file"
+          ? "✏️"
+          : args.actionType === "run_test"
+            ? "🧪"
+            : "🤖",
       task: `[Step ${args.stepNumber}] ${args.actionType}: ${args.description}`,
-      status: args.status === "failed" ? "failed" : args.status === "success" ? "done" : "running",
+      status:
+        args.status === "failed"
+          ? "failed"
+          : args.status === "success"
+            ? "done"
+            : "running",
       filesChanged: args.targetFile ? [args.targetFile] : [],
-      result: args.diff ? `Diff applied (${args.diff.length} bytes)` : undefined,
+      result: args.diff
+        ? `Diff applied (${args.diff.length} bytes)`
+        : undefined,
       startedAt: Date.now(),
       finishedAt: args.status !== "pending" ? Date.now() : undefined,
     });
@@ -63,7 +75,10 @@ export const getMissionReplayTimeline = query({
       filesChanged: task.filesChanged ?? [],
       result: task.result,
       timestamp: task.startedAt ?? task._creationTime,
-      durationMs: task.finishedAt && task.startedAt ? task.finishedAt - task.startedAt : 0,
+      durationMs:
+        task.finishedAt && task.startedAt
+          ? task.finishedAt - task.startedAt
+          : 0,
     }));
 
     return timeline.sort((a, b) => a.timestamp - b.timestamp);

@@ -3,7 +3,6 @@
  * Shows diffs from agent runs. User can browse changed files and accept/reject.
  */
 
-import { useMutation, useQuery } from "@/lib/api";
 import {
   Check,
   ChevronLeft,
@@ -17,9 +16,10 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
-import { cn } from "@/lib/utils";
+import { useMutation, useQuery } from "@/lib/api";
 import { api } from "@/lib/api.gen";
 import type { Doc, Id } from "@/lib/dataModel";
+import { cn } from "@/lib/utils";
 
 type ChangeHistoryDoc = Doc<"changeHistory">;
 

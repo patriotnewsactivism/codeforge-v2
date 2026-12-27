@@ -3,7 +3,6 @@
  * Push/Pull from GitHub. Import repos. Shows build session history.
  */
 
-import { useAction, useQuery } from "@/lib/api";
 import {
   AlertTriangle,
   Check,
@@ -21,9 +20,10 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { cn } from "@/lib/utils";
+import { useAction, useQuery } from "@/lib/api";
 import { api } from "@/lib/api.gen";
 import type { Id } from "@/lib/dataModel";
+import { cn } from "@/lib/utils";
 import { GitHubConnectDialog } from "./GitHubConnectDialog";
 import { ImportRepoDialog } from "./ImportRepoDialog";
 

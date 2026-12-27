@@ -45,7 +45,9 @@ describe("refused project loads", () => {
       const { backend } = await import("./api");
       const ref = (module: string, name: string) => ({ module, name }) as never;
       expect(await backend.query(ref("projects", "get"), {})).toBeNull();
-      expect(await backend.query(ref("files", "listByProject"), {})).toBeUndefined();
+      expect(
+        await backend.query(ref("files", "listByProject"), {}),
+      ).toBeUndefined();
     } finally {
       globalThis.fetch = realFetch;
     }

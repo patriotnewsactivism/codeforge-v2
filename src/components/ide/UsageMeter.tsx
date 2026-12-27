@@ -4,7 +4,7 @@
  * Shows daily AI requests remaining, missions remaining, and monthly compute spend.
  * Near-limit states pulse orange. At-limit shows upgrade CTA.
  */
-import { useQuery } from "@/lib/api";
+
 import {
   ArrowUpRight,
   Bot,
@@ -15,8 +15,9 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { cn } from "@/lib/utils";
+import { useQuery } from "@/lib/api";
 import { api } from "@/lib/api.gen";
+import { cn } from "@/lib/utils";
 
 const PLAN_COLORS: Record<string, string> = {
   free: "text-muted-foreground",

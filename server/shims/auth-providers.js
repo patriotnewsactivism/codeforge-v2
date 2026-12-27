@@ -7,7 +7,9 @@
  *
  * Same contract as the original CodeForge backend's shims/auth-providers.js.
  */
-const provider = (id) => (config = {}) => ({ id, ...config });
+const provider =
+  id =>
+  (config = {}) => ({ id, ...config });
 
 export const Password = provider("password");
 export const Email = provider("email");

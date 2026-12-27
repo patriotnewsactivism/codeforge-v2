@@ -1,4 +1,3 @@
-import { useAction, useMutation, useQuery } from "@/lib/api";
 import {
   AlertCircle,
   CheckCircle2,
@@ -36,6 +35,7 @@ import {
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { useAction, useMutation, useQuery } from "@/lib/api";
 import { api } from "@/lib/api.gen";
 import type { Id } from "@/lib/dataModel";
 
@@ -466,7 +466,8 @@ export function DashboardPage() {
                 <Input
                   id="import-name"
                   placeholder={
-                    parseRepo(repoUrl)?.split("/")[1] ?? "Auto-detected from repo"
+                    parseRepo(repoUrl)?.split("/")[1] ??
+                    "Auto-detected from repo"
                   }
                   value={importName}
                   onChange={e => setImportName(e.target.value)}
@@ -477,8 +478,8 @@ export function DashboardPage() {
                 <p>
                   Code files up to 100KB each — TypeScript, JavaScript, Python,
                   Go, Rust, CSS, HTML, JSON, Markdown, and 20+ more extensions.
-                  Up to 500 files. Tool and build folders are skipped, and you are told
-                  what was left out.
+                  Up to 500 files. Tool and build folders are skipped, and you
+                  are told what was left out.
                 </p>
               </div>
             </div>

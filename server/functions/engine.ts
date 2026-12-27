@@ -14,8 +14,8 @@ import type { Id } from "./_generated/dataModel";
 import { action, mutation, query } from "./_generated/server";
 import { selectRoleForCategory } from "./agentRoles";
 import { callAIWithFallback, getModelForRole } from "./ai";
-import { buildMissionSummary, UNFINISHED_MARK } from "./lib/missionReport";
 import { resolveByok } from "./lib/byok";
+import { buildMissionSummary, UNFINISHED_MARK } from "./lib/missionReport";
 import { MCP_MANIFEST } from "./sentry";
 
 // ─── TOOL CALL SCHEMA ──────────────────────────────────────────────────────
@@ -668,7 +668,12 @@ function extractToolCall(rawResponse: string): ToolCall | null {
 const MAX_PATH_CHARS = 12_000;
 const MAX_READ_CHARS = 16_000;
 const MAX_HISTORY_CHARS = 48_000;
-const READ_TOOLS = new Set(["read_file", "list_files", "search_files", "get_context"]);
+const READ_TOOLS = new Set([
+  "read_file",
+  "list_files",
+  "search_files",
+  "get_context",
+]);
 
 /** The newest turns that fit; the latest exchange is always kept. */
 function recentHistory<T extends { content: string }>(history: T[]): T[] {
@@ -765,7 +770,9 @@ ${fileContext}
 You MUST respond with a JSON object containing ONE tool call to make progress. No explanations outside the JSON.
 
 Available tools:
-${toolList(role, `- create_file: { "tool": "create_file", "args": { "path": "src/foo.ts", "content": "..." } }
+${toolList(
+  role,
+  `- create_file: { "tool": "create_file", "args": { "path": "src/foo.ts", "content": "..." } }
 - edit_file:   { "tool": "edit_file",   "args": { "path": "src/foo.ts", "content": "..." } }
 - delete_file: { "tool": "delete_file", "args": { "path": "src/foo.ts" } }
 - read_file:   { "tool": "read_file",   "args": { "path": "src/foo.ts" } }
@@ -777,7 +784,8 @@ ${toolList(role, `- create_file: { "tool": "create_file", "args": { "path": "src
 - spawn_epic:  { "tool": "spawn_epic",  "args": { "goal": "epic goal", "plan": "{"shards": [...]}" } }
 - send_message:{ "tool": "send_message","args": { "to": "orchestrator", "message": "done with X" } }
 - deploy_project:{ "tool": "deploy_project", "args": {} }
-- complete_task:{"tool": "complete_task","args": { "summary": "What I accomplished" } }`)}
+- complete_task:{"tool": "complete_task","args": { "summary": "What I accomplished" } }`,
+)}
 
 Rules:
 1. Always output ONLY valid JSON. Nothing else.

@@ -69,8 +69,8 @@ if (envError) {
               >
                 VITE_API_URL
               </code>{" "}
-              in your .env to the Docker backend URL (leave it empty to use
-              the same origin)
+              in your .env to the Docker backend URL (leave it empty to use the
+              same origin)
             </li>
             <li style={{ marginBottom: "0.25rem" }}>
               Make sure the backend is running

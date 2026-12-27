@@ -7,11 +7,11 @@
  * Visual breakdown with bar charts.
  */
 
-import { useQuery } from "@/lib/api";
 import { Activity, BarChart3, Cpu, DollarSign, TrendingUp } from "lucide-react";
-import { cn } from "@/lib/utils";
+import { useQuery } from "@/lib/api";
 import { api } from "@/lib/api.gen";
 import type { Id } from "@/lib/dataModel";
+import { cn } from "@/lib/utils";
 
 interface CostDashboardProps {
   projectId: Id<"projects"> | null;

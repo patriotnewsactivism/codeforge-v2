@@ -8,10 +8,11 @@
  * functions dir (e.g. "chat", "lib/byok"), _generated/ is excluded, and
  * @auth/core/providers/* is mapped to the auth-providers shim.
  */
-import * as esbuild from "esbuild";
+
 import fs from "node:fs";
 import path from "node:path";
 import { pathToFileURL } from "node:url";
+import * as esbuild from "esbuild";
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const SHIM_DIR = path.join(HERE, "..", "shims");
@@ -33,15 +34,18 @@ function shimPlugin() {
   return {
     name: "local-shims",
     setup(build) {
-      build.onResolve({ filter: /^convex\/(values|server)$/ }, (args) => ({
+      build.onResolve({ filter: /^convex\/(values|server)$/ }, args => ({
         path: path.join(SHIM_DIR, SHIM_FILES[args.path]),
       }));
-      build.onResolve({ filter: /^@convex-dev\/auth\/(server|providers\/.+)$/ }, (args) => {
-        const file = SHIM_FILES[args.path];
-        if (!file) return null;
-        return { path: path.join(SHIM_DIR, file) };
-      });
-      build.onResolve({ filter: /^@auth\/core\/providers\/.+$/ }, (args) => {
+      build.onResolve(
+        { filter: /^@convex-dev\/auth\/(server|providers\/.+)$/ },
+        args => {
+          const file = SHIM_FILES[args.path];
+          if (!file) return null;
+          return { path: path.join(SHIM_DIR, file) };
+        },
+      );
+      build.onResolve({ filter: /^@auth\/core\/providers\/.+$/ }, args => {
         const file = SHIM_FILES[args.path];
         if (!file) return null;
         return { path: path.join(SHIM_DIR, file) };
@@ -65,7 +69,10 @@ function collectEntries(dir, base = dir) {
       continue;
     }
     if (!entry.name.endsWith(".ts") || entry.name.endsWith(".d.ts")) continue;
-    entries.push({ file: full, module: path.relative(base, full).replace(/\.ts$/, "") });
+    entries.push({
+      file: full,
+      module: path.relative(base, full).replace(/\.ts$/, ""),
+    });
   }
   return entries;
 }
@@ -76,7 +83,7 @@ export async function buildRegistry({ functionsDir, outDir }) {
   fs.mkdirSync(outDir, { recursive: true });
 
   await esbuild.build({
-    entryPoints: entries.map((entry) => entry.file),
+    entryPoints: entries.map(entry => entry.file),
     outdir: outDir,
     bundle: true,
     platform: "node",
@@ -98,9 +105,12 @@ export async function buildRegistry({ functionsDir, outDir }) {
   // a .handler function); plain async functions are accepted too. Unwrap
   // here so the server can call route.handler(ctx, req) directly.
   const rawRoutes = registry.http?.default?.__httpRoutes ?? [];
-  const httpRoutes = rawRoutes.map((route) => ({
+  const httpRoutes = rawRoutes.map(route => ({
     ...route,
-    handler: typeof route.handler === "function" ? route.handler : route.handler?.handler,
+    handler:
+      typeof route.handler === "function"
+        ? route.handler
+        : route.handler?.handler,
   }));
   return { registry, httpRoutes };
 }

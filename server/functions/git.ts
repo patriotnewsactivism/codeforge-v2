@@ -10,7 +10,6 @@ import {
 
 declare const process: { env: Record<string, string | undefined> };
 
-
 // ─── TYPES ───────────────────────────────────────────────────────────────────
 
 interface GitHubFile {
@@ -346,7 +345,11 @@ export const importFromGitHub = action({
   handler: async (ctx, args) => {
     // Public repos need no token. A private one needs the user's own.
     if (!/^[\w-][\w.-]*\/[\w-][\w.-]*$/.test(args.repoFullName)) {
-      return { success: false, filesImported: 0, error: "Use the form owner/repo" };
+      return {
+        success: false,
+        filesImported: 0,
+        error: "Use the form owner/repo",
+      };
     }
     const token = (await ctx.runQuery(api.github.getTokenInternal, {}))?.token;
     const ghHeaders: Record<string, string> = {
@@ -372,37 +375,39 @@ export const importFromGitHub = action({
       // Without a token the API allows too few calls, so take the archive.
       let useZipFallback = !token;
 
-      if (token) try {
-        treeRes = await fetch(`${apiBase}/git/trees/${branch}?recursive=1`, {
-          headers: ghHeaders,
-        });
-        if (treeRes.ok) {
-          treeData = await treeRes.json();
-          if (!treeData.tree) {
+      if (token)
+        try {
+          treeRes = await fetch(`${apiBase}/git/trees/${branch}?recursive=1`, {
+            headers: ghHeaders,
+          });
+          if (treeRes.ok) {
+            treeData = await treeRes.json();
+            if (!treeData.tree) {
+              useZipFallback = true;
+            }
+          } else {
             useZipFallback = true;
           }
-        } else {
+        } catch (_) {
           useZipFallback = true;
         }
-      } catch (_) {
-        useZipFallback = true;
-      }
 
       let imported = 0;
       let omitted = "";
 
       if (useZipFallback) {
         // Emit a thought to let user know we are falling back to ZIP
-        if (token) try {
-          await ctx.runMutation(api.agentThoughts.emit, {
-            projectId: args.projectId,
-            agentId: "repo-import",
-            agentName: "📦 Repo Import",
-            type: "action",
-            content: `GitHub API rate limit or error encountered. Falling back to ZIP archive import…`,
-            isStreaming: false,
-          });
-        } catch (_) {}
+        if (token)
+          try {
+            await ctx.runMutation(api.agentThoughts.emit, {
+              projectId: args.projectId,
+              agentId: "repo-import",
+              agentName: "📦 Repo Import",
+              type: "action",
+              content: `GitHub API rate limit or error encountered. Falling back to ZIP archive import…`,
+              isStreaming: false,
+            });
+          } catch (_) {}
 
         const ref = branch ? `refs/heads/${branch}` : "HEAD";
         const zipUrl = `https://github.com/${args.repoFullName}/archive/${ref}.zip`;
@@ -418,7 +423,9 @@ export const importFromGitHub = action({
         }
         const arrayBuffer = await zipRes.arrayBuffer();
         if (arrayBuffer.byteLength > 100_000_000) {
-          throw new Error("This repository is over 100 MB, too large to import.");
+          throw new Error(
+            "This repository is over 100 MB, too large to import.",
+          );
         }
         const zip = await JSZip.loadAsync(arrayBuffer);
 
@@ -465,9 +472,11 @@ export const importFromGitHub = action({
         }
       } else {
         // Tree API flow
-        const picked = selectImportFiles<{ path: string; url: string; size?: number }>(
-          treeData.tree.filter((f: any) => f.type === "blob"),
-        );
+        const picked = selectImportFiles<{
+          path: string;
+          url: string;
+          size?: number;
+        }>(treeData.tree.filter((f: any) => f.type === "blob"));
         omitted = describeOmissions(picked);
         if (treeData.truncated) {
           omitted = `GitHub returned only part of the file list, so some files are missing. ${omitted}`;

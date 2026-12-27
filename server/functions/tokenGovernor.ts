@@ -8,9 +8,21 @@ export interface TokenBudgetConfig {
 }
 
 const DEFAULT_TIER_LIMITS: Record<string, TokenBudgetConfig> = {
-  free: { maxTokensPerMinute: 8000, maxTokensPerDay: 50000, costPer1kTokensUsd: 0.002 },
-  pro: { maxTokensPerMinute: 60000, maxTokensPerDay: 500000, costPer1kTokensUsd: 0.0015 },
-  lifetime: { maxTokensPerMinute: 120000, maxTokensPerDay: 2000000, costPer1kTokensUsd: 0 },
+  free: {
+    maxTokensPerMinute: 8000,
+    maxTokensPerDay: 50000,
+    costPer1kTokensUsd: 0.002,
+  },
+  pro: {
+    maxTokensPerMinute: 60000,
+    maxTokensPerDay: 500000,
+    costPer1kTokensUsd: 0.0015,
+  },
+  lifetime: {
+    maxTokensPerMinute: 120000,
+    maxTokensPerDay: 2000000,
+    costPer1kTokensUsd: 0,
+  },
 };
 
 export const checkTokenBudget = query({
@@ -21,10 +33,14 @@ export const checkTokenBudget = query({
     todayTokens: v.number(),
   },
   handler: async (_ctx, args) => {
-    const config = DEFAULT_TIER_LIMITS[args.tier ?? "free"] ?? DEFAULT_TIER_LIMITS.free;
-    
-    const minuteAllowed = (args.recentMinuteTokens + args.requestedTokens) <= config.maxTokensPerMinute;
-    const dayAllowed = (args.todayTokens + args.requestedTokens) <= config.maxTokensPerDay;
+    const config =
+      DEFAULT_TIER_LIMITS[args.tier ?? "free"] ?? DEFAULT_TIER_LIMITS.free;
+
+    const minuteAllowed =
+      args.recentMinuteTokens + args.requestedTokens <=
+      config.maxTokensPerMinute;
+    const dayAllowed =
+      args.todayTokens + args.requestedTokens <= config.maxTokensPerDay;
     const allowed = minuteAllowed && dayAllowed;
 
     let reason: string | undefined;
@@ -37,7 +53,8 @@ export const checkTokenBudget = query({
     return {
       allowed,
       reason,
-      estimatedCostUsd: (args.requestedTokens / 1000) * config.costPer1kTokensUsd,
+      estimatedCostUsd:
+        (args.requestedTokens / 1000) * config.costPer1kTokensUsd,
       maxTokensPerMinute: config.maxTokensPerMinute,
       maxTokensPerDay: config.maxTokensPerDay,
     };
@@ -70,7 +87,10 @@ export const verifyByokKey = mutation({
     };
 
     const expectedPrefix = validPrefixes[args.provider.toLowerCase()];
-    if (expectedPrefix && !args.apiKeyMasked.startsWith(expectedPrefix.slice(0, 3))) {
+    if (
+      expectedPrefix &&
+      !args.apiKeyMasked.startsWith(expectedPrefix.slice(0, 3))
+    ) {
       return {
         valid: false,
         error: `Key format does not match typical prefix for ${args.provider}`,

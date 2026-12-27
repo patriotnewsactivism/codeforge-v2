@@ -1,6 +1,6 @@
-import { useAuthActions } from "@/lib/api";
 import { FlaskConical, Loader2 } from "lucide-react";
 import { useState } from "react";
+import { useAuthActions } from "@/lib/api";
 import { Button } from "./ui/button";
 import { Separator } from "./ui/separator";
 

@@ -1,6 +1,6 @@
 import { FileCode, X } from "lucide-react";
-import { cn } from "@/lib/utils";
 import type { Doc } from "@/lib/dataModel";
+import { cn } from "@/lib/utils";
 
 interface EditorTabsProps {
   openFiles: Doc<"files">[];

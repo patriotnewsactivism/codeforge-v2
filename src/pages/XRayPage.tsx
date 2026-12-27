@@ -1,4 +1,3 @@
-import { useAction, useQuery } from "@/lib/api";
 import {
   AlertTriangle,
   ArrowLeft,
@@ -34,9 +33,10 @@ import {
 } from "@/components/ui/card";
 import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { cn } from "@/lib/utils";
+import { useAction, useQuery } from "@/lib/api";
 import { api } from "@/lib/api.gen";
 import type { Id } from "@/lib/dataModel";
+import { cn } from "@/lib/utils";
 
 export function XRayPage() {
   const { projectId } = useParams<{ projectId: string }>();

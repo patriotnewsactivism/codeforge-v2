@@ -1,5 +1,5 @@
-import { useAuthActions, useQuery } from "@/lib/api";
 import { useState } from "react";
+import { useAuthActions, useQuery } from "@/lib/api";
 import { api } from "@/lib/api.gen";
 import ErrorBoundary from "./ErrorBoundary";
 import { Button } from "./ui/button";

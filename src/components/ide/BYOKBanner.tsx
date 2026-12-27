@@ -8,10 +8,11 @@
  * Dismisses once they add at least one key.
  * Non-modal: sticky top notice with CTA → Settings → API Keys.
  */
-import { useQuery } from "@/lib/api";
+
 import { ArrowRight, KeyRound, X } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useQuery } from "@/lib/api";
 import { api } from "@/lib/api.gen";
 
 export function BYOKBanner() {

@@ -1,6 +1,6 @@
-import { useAuthActions } from "@/lib/api";
 import { ArrowLeft, Loader2, Mail } from "lucide-react";
 import { useState } from "react";
+import { useAuthActions } from "@/lib/api";
 import { OAuthButtons } from "./OAuthButtons";
 import { Button } from "./ui/button";
 import { Card, CardContent } from "./ui/card";

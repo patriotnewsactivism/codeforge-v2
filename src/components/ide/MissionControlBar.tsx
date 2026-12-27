@@ -1,4 +1,3 @@
-import { useQuery } from "@/lib/api";
 import {
   Brain,
   CheckCircle2,
@@ -15,6 +14,7 @@ import { useNavigate } from "react-router-dom";
 import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useQuery } from "@/lib/api";
 import { api } from "@/lib/api.gen";
 import type { Id } from "@/lib/dataModel";
 
@@ -35,7 +35,9 @@ export function MissionControlBar({ projectId }: MissionControlBarProps) {
 
   // Active agents: unique agent IDs that have a streaming thought right now
   const streamingAgentIds = new Set(
-    (thoughts ?? []).filter((t: any) => t.isStreaming).map((t: any) => t.agentId),
+    (thoughts ?? [])
+      .filter((t: any) => t.isStreaming)
+      .map((t: any) => t.agentId),
   );
   const activeAgentCount = streamingAgentIds.size;
 
@@ -80,7 +82,8 @@ export function MissionControlBar({ projectId }: MissionControlBarProps) {
       return [];
     }
   });
-  const uniqueFilesChanged = new Set([...allFilesChanged, ...savedByTools]).size;
+  const uniqueFilesChanged = new Set([...allFilesChanged, ...savedByTools])
+    .size;
 
   // Tasks done + success rate
   const totalFinished = tasks.filter(

@@ -28,8 +28,7 @@ export const api: any = {
   agents: {
     runMultiAgent: ref("agents", "runMultiAgent"),
   },
-  ai: {
-  },
+  ai: {},
   apiKeys: {
     listMyKeys: ref("apiKeys", "listMyKeys"),
     getKeyForProvider: ref("apiKeys", "getKeyForProvider"),
@@ -77,7 +76,10 @@ export const api: any = {
     deleteSession: ref("chat", "deleteSession"),
     archiveSession: ref("chat", "archiveSession"),
     getSession: ref("chat", "getSession"),
-    getLatestModelForProjectInternal: ref("chat", "getLatestModelForProjectInternal"),
+    getLatestModelForProjectInternal: ref(
+      "chat",
+      "getLatestModelForProjectInternal",
+    ),
     updateModel: ref("chat", "updateModel"),
     listMessages: ref("chat", "listMessages"),
     addMessage: ref("chat", "addMessage"),
@@ -116,8 +118,7 @@ export const api: any = {
     computeScores: ref("completionScore", "computeScores"),
     runFullAnalysis: ref("completionScore", "runFullAnalysis"),
   },
-  constants: {
-  },
+  constants: {},
   contextAssembler: {
     assembleContext: ref("contextAssembler", "assembleContext"),
     selectFilesForTask: ref("contextAssembler", "selectFilesForTask"),
@@ -152,8 +153,7 @@ export const api: any = {
     deploy: ref("deployVercel", "deploy"),
     getStatus: ref("deployVercel", "getStatus"),
   },
-  email: {
-  },
+  email: {},
   engine: {
     createToolCall: ref("engine", "createToolCall"),
     updateToolCall: ref("engine", "updateToolCall"),
@@ -169,7 +169,10 @@ export const api: any = {
     getIncidentById: ref("errorIngestion", "getIncidentById"),
     autoFix: ref("errorIngestion", "autoFix"),
     ingestFromWebhook: ref("errorIngestion", "ingestFromWebhook"),
-    ingestFromWebhookInternal: ref("errorIngestion", "ingestFromWebhookInternal"),
+    ingestFromWebhookInternal: ref(
+      "errorIngestion",
+      "ingestFromWebhookInternal",
+    ),
     smartAutoFix: ref("errorIngestion", "smartAutoFix"),
     recordFixAttempt: ref("errorIngestion", "recordFixAttempt"),
     recordFixFailure: ref("errorIngestion", "recordFixFailure"),
@@ -230,14 +233,16 @@ export const api: any = {
     listDeployments: ref("gitops", "listDeployments"),
     getDeployment: ref("gitops", "getDeployment"),
     listPendingApprovals: ref("gitops", "listPendingApprovals"),
-    generateDeploymentCertificate: ref("gitops", "generateDeploymentCertificate"),
+    generateDeploymentCertificate: ref(
+      "gitops",
+      "generateDeploymentCertificate",
+    ),
     pollPRStatus: ref("gitops", "pollPRStatus"),
     approveDeploy: ref("gitops", "approveDeploy"),
     rollbackDeploy: ref("gitops", "rollbackDeploy"),
     launchPipeline: ref("gitops", "launchPipeline"),
   },
-  http: {
-  },
+  http: {},
   intelligence: {
     listMemories: ref("intelligence", "listMemories"),
     getActiveMemories: ref("intelligence", "getActiveMemories"),
@@ -261,8 +266,7 @@ export const api: any = {
     replaceFileEntities: ref("knowledgeGraph", "replaceFileEntities"),
   },
   lib: {
-    byok: {
-    },
+    byok: {},
   },
   limits: {
     getMyLimits: ref("limits", "getMyLimits"),
@@ -358,8 +362,7 @@ export const api: any = {
     setGithubRepo: ref("projects", "setGithubRepo"),
   },
   providers: {
-    types: {
-    },
+    types: {},
   },
   rag: {
     listAllProjectFiles: ref("rag", "listAllProjectFiles"),
@@ -388,7 +391,10 @@ export const api: any = {
     tickNightlyReflection: ref("reflection", "tickNightlyReflection"),
     tickWeeklyStrategy: ref("reflection", "tickWeeklyStrategy"),
     monitorAndHealInternal: ref("reflection", "monitorAndHealInternal"),
-    runNightlyReflectionInternal: ref("reflection", "runNightlyReflectionInternal"),
+    runNightlyReflectionInternal: ref(
+      "reflection",
+      "runNightlyReflectionInternal",
+    ),
     runWeeklyStrategyInternal: ref("reflection", "runWeeklyStrategyInternal"),
   },
   relay: {
@@ -414,8 +420,7 @@ export const api: any = {
     listImportJobs: ref("repoImport", "listImportJobs"),
     importRepo: ref("repoImport", "importRepo"),
   },
-  schema: {
-  },
+  schema: {},
   seedTestUser: {
     seedTestUser: ref("seedTestUser", "seedTestUser"),
   },
@@ -457,7 +462,10 @@ export const api: any = {
     generateSuggestions: ref("suggestions", "generateSuggestions"),
     implementSuggestion: ref("suggestions", "implementSuggestion"),
     tickAutonomousCycles: ref("suggestions", "tickAutonomousCycles"),
-    runAutonomousCycleInternal: ref("suggestions", "runAutonomousCycleInternal"),
+    runAutonomousCycleInternal: ref(
+      "suggestions",
+      "runAutonomousCycleInternal",
+    ),
     runAutonomousCycle: ref("suggestions", "runAutonomousCycle"),
   },
   swarm: {
@@ -498,8 +506,7 @@ export const api: any = {
     createTask: ref("tasks", "createTask"),
     updateTask: ref("tasks", "updateTask"),
   },
-  testAuth: {
-  },
+  testAuth: {},
   tokenGovernor: {
     checkTokenBudget: ref("tokenGovernor", "checkTokenBudget"),
     verifyByokKey: ref("tokenGovernor", "verifyByokKey"),
@@ -550,8 +557,7 @@ export const internal: any = {
   agents: {
     runMultiAgent: ref("agents", "runMultiAgent"),
   },
-  ai: {
-  },
+  ai: {},
   apiKeys: {
     listMyKeys: ref("apiKeys", "listMyKeys"),
     getKeyForProvider: ref("apiKeys", "getKeyForProvider"),
@@ -599,7 +605,10 @@ export const internal: any = {
     deleteSession: ref("chat", "deleteSession"),
     archiveSession: ref("chat", "archiveSession"),
     getSession: ref("chat", "getSession"),
-    getLatestModelForProjectInternal: ref("chat", "getLatestModelForProjectInternal"),
+    getLatestModelForProjectInternal: ref(
+      "chat",
+      "getLatestModelForProjectInternal",
+    ),
     updateModel: ref("chat", "updateModel"),
     listMessages: ref("chat", "listMessages"),
     addMessage: ref("chat", "addMessage"),
@@ -638,8 +647,7 @@ export const internal: any = {
     computeScores: ref("completionScore", "computeScores"),
     runFullAnalysis: ref("completionScore", "runFullAnalysis"),
   },
-  constants: {
-  },
+  constants: {},
   contextAssembler: {
     assembleContext: ref("contextAssembler", "assembleContext"),
     selectFilesForTask: ref("contextAssembler", "selectFilesForTask"),
@@ -674,8 +682,7 @@ export const internal: any = {
     deploy: ref("deployVercel", "deploy"),
     getStatus: ref("deployVercel", "getStatus"),
   },
-  email: {
-  },
+  email: {},
   engine: {
     createToolCall: ref("engine", "createToolCall"),
     updateToolCall: ref("engine", "updateToolCall"),
@@ -691,7 +698,10 @@ export const internal: any = {
     getIncidentById: ref("errorIngestion", "getIncidentById"),
     autoFix: ref("errorIngestion", "autoFix"),
     ingestFromWebhook: ref("errorIngestion", "ingestFromWebhook"),
-    ingestFromWebhookInternal: ref("errorIngestion", "ingestFromWebhookInternal"),
+    ingestFromWebhookInternal: ref(
+      "errorIngestion",
+      "ingestFromWebhookInternal",
+    ),
     smartAutoFix: ref("errorIngestion", "smartAutoFix"),
     recordFixAttempt: ref("errorIngestion", "recordFixAttempt"),
     recordFixFailure: ref("errorIngestion", "recordFixFailure"),
@@ -752,14 +762,16 @@ export const internal: any = {
     listDeployments: ref("gitops", "listDeployments"),
     getDeployment: ref("gitops", "getDeployment"),
     listPendingApprovals: ref("gitops", "listPendingApprovals"),
-    generateDeploymentCertificate: ref("gitops", "generateDeploymentCertificate"),
+    generateDeploymentCertificate: ref(
+      "gitops",
+      "generateDeploymentCertificate",
+    ),
     pollPRStatus: ref("gitops", "pollPRStatus"),
     approveDeploy: ref("gitops", "approveDeploy"),
     rollbackDeploy: ref("gitops", "rollbackDeploy"),
     launchPipeline: ref("gitops", "launchPipeline"),
   },
-  http: {
-  },
+  http: {},
   intelligence: {
     listMemories: ref("intelligence", "listMemories"),
     getActiveMemories: ref("intelligence", "getActiveMemories"),
@@ -783,8 +795,7 @@ export const internal: any = {
     replaceFileEntities: ref("knowledgeGraph", "replaceFileEntities"),
   },
   lib: {
-    byok: {
-    },
+    byok: {},
   },
   limits: {
     getMyLimits: ref("limits", "getMyLimits"),
@@ -880,8 +891,7 @@ export const internal: any = {
     setGithubRepo: ref("projects", "setGithubRepo"),
   },
   providers: {
-    types: {
-    },
+    types: {},
   },
   rag: {
     listAllProjectFiles: ref("rag", "listAllProjectFiles"),
@@ -910,7 +920,10 @@ export const internal: any = {
     tickNightlyReflection: ref("reflection", "tickNightlyReflection"),
     tickWeeklyStrategy: ref("reflection", "tickWeeklyStrategy"),
     monitorAndHealInternal: ref("reflection", "monitorAndHealInternal"),
-    runNightlyReflectionInternal: ref("reflection", "runNightlyReflectionInternal"),
+    runNightlyReflectionInternal: ref(
+      "reflection",
+      "runNightlyReflectionInternal",
+    ),
     runWeeklyStrategyInternal: ref("reflection", "runWeeklyStrategyInternal"),
   },
   relay: {
@@ -936,8 +949,7 @@ export const internal: any = {
     listImportJobs: ref("repoImport", "listImportJobs"),
     importRepo: ref("repoImport", "importRepo"),
   },
-  schema: {
-  },
+  schema: {},
   seedTestUser: {
     seedTestUser: ref("seedTestUser", "seedTestUser"),
   },
@@ -979,7 +991,10 @@ export const internal: any = {
     generateSuggestions: ref("suggestions", "generateSuggestions"),
     implementSuggestion: ref("suggestions", "implementSuggestion"),
     tickAutonomousCycles: ref("suggestions", "tickAutonomousCycles"),
-    runAutonomousCycleInternal: ref("suggestions", "runAutonomousCycleInternal"),
+    runAutonomousCycleInternal: ref(
+      "suggestions",
+      "runAutonomousCycleInternal",
+    ),
     runAutonomousCycle: ref("suggestions", "runAutonomousCycle"),
   },
   swarm: {
@@ -1020,8 +1035,7 @@ export const internal: any = {
     createTask: ref("tasks", "createTask"),
     updateTask: ref("tasks", "updateTask"),
   },
-  testAuth: {
-  },
+  testAuth: {},
   tokenGovernor: {
     checkTokenBudget: ref("tokenGovernor", "checkTokenBudget"),
     verifyByokKey: ref("tokenGovernor", "verifyByokKey"),

@@ -1,4 +1,3 @@
-import { useAction, useMutation, useQuery } from "@/lib/api";
 import {
   BarChart2,
   Check,
@@ -18,9 +17,10 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import { useAction, useMutation, useQuery } from "@/lib/api";
 import { api } from "@/lib/api.gen";
 import type { Id } from "@/lib/dataModel";
+import { cn } from "@/lib/utils";
 
 interface SuggestionsPanelProps {
   projectId: Id<"projects">;

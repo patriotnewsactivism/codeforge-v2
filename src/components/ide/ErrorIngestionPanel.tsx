@@ -3,7 +3,6 @@
  * Shows production incidents, auto-fix status, and lets users trigger manual analysis.
  */
 
-import { useAction, useMutation, useQuery } from "@/lib/api";
 import {
   AlertTriangle,
   CheckCircle2,
@@ -21,6 +20,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useAction, useMutation, useQuery } from "@/lib/api";
 import { api } from "@/lib/api.gen";
 import type { Id } from "@/lib/dataModel";
 

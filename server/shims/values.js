@@ -7,7 +7,9 @@
  *
  * Identical in contract to the original CodeForge backend's shims/values.js.
  */
-const val = (kind) => (...args) => ({ __validator: kind, args, isOptional: false });
+const val =
+  kind =>
+  (...args) => ({ __validator: kind, args, isOptional: false });
 
 export const v = {
   id: val("id"),
@@ -25,13 +27,21 @@ export const v = {
   record: val("record"),
   union: val("union"),
   doc: val("doc"),
-  optional: (inner) => ({ ...(inner ?? { __validator: "any" }), isOptional: true }),
-  nullable: (inner) => ({ ...(inner ?? { __validator: "any" }), isNullable: true }),
+  optional: inner => ({
+    ...(inner ?? { __validator: "any" }),
+    isOptional: true,
+  }),
+  nullable: inner => ({
+    ...(inner ?? { __validator: "any" }),
+    isNullable: true,
+  }),
 };
 
 export class ConvexError extends Error {
   constructor(data) {
-    super(typeof data === "string" ? data : (data && data.message) || "ConvexError");
+    super(
+      typeof data === "string" ? data : (data && data.message) || "ConvexError",
+    );
     this.name = "ConvexError";
     this.data = data;
   }

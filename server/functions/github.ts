@@ -1,13 +1,12 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { api } from "./_generated/api";
+import { action, internalQuery, mutation, query } from "./_generated/server";
 import {
-  action,
-  internalQuery,
-  mutation,
-  query,
-} from "./_generated/server";
-import { decodeBase64, encodeBase64, selectImportFiles } from "./lib/importSelect";
+  decodeBase64,
+  encodeBase64,
+  selectImportFiles,
+} from "./lib/importSelect";
 
 // GitHub API helper
 async function githubFetch(
@@ -270,7 +269,9 @@ export const importRepo = action({
         truncated: boolean;
       };
 
-      const picked = selectImportFiles(data.tree.filter(i => i.type === "blob"));
+      const picked = selectImportFiles(
+        data.tree.filter(i => i.type === "blob"),
+      );
       const filteredTree = picked.selected;
 
       // Collect folders

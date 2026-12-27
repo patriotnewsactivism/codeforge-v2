@@ -8,8 +8,10 @@
 const MAX_DEPTH = 12;
 
 export function lookupFunction(registry, ref) {
-  const moduleName = typeof ref === "string" ? ref.split(".")[0] : ref?.__module;
-  const functionName = typeof ref === "string" ? ref.split(".").slice(1).join(".") : ref?.__name;
+  const moduleName =
+    typeof ref === "string" ? ref.split(".")[0] : ref?.__module;
+  const functionName =
+    typeof ref === "string" ? ref.split(".").slice(1).join(".") : ref?.__name;
   const moduleExports = registry[moduleName];
   const fn = moduleExports?.[functionName];
   if (!fn || typeof fn.handler !== "function") {
@@ -41,12 +43,13 @@ export function createContext({ store, registry, identity, depth = 0 }) {
       insert: async (table, document) => store.insert(table, document),
       patch: async (id, patch) => store.patch(id, patch),
       replace: async (id, document) => store.replace(id, document),
-      delete: async (id) => store.delete(id),
-      query: (table) => store.query(table),
+      delete: async id => store.delete(id),
+      query: table => store.query(table),
       // Convex normalizeId returns null for ids that cannot decode; the
       // local store already returns null from get() for unknown ids, so
       // passing the id through preserves the call sites' null checks.
-      normalizeId: (_table, id) => (typeof id === "string" && id.includes(":") ? id : null),
+      normalizeId: (_table, id) =>
+        typeof id === "string" && id.includes(":") ? id : null,
     },
     auth: {
       getUserIdentity: async () => identity,
@@ -61,16 +64,23 @@ export function createContext({ store, registry, identity, depth = 0 }) {
     },
     scheduler: {
       runAfter: (delayMs, ref, args) => {
-        const timer = setTimeout(() => {
-          run(ref, args).catch((error) =>
-            console.error(`[scheduler] ${ref?.__module}.${ref?.__name} failed:`, error.message),
-          );
-        }, Math.max(0, delayMs || 0));
+        const timer = setTimeout(
+          () => {
+            run(ref, args).catch(error =>
+              console.error(
+                `[scheduler] ${ref?.__module}.${ref?.__name} failed:`,
+                error.message,
+              ),
+            );
+          },
+          Math.max(0, delayMs || 0),
+        );
         timer.unref?.();
         return timer;
       },
-      runAt: (timestamp, ref, args) => ctx.scheduler.runAfter(timestamp - Date.now(), ref, args),
-      cancel: (id) => clearTimeout(id),
+      runAt: (timestamp, ref, args) =>
+        ctx.scheduler.runAfter(timestamp - Date.now(), ref, args),
+      cancel: id => clearTimeout(id),
     },
     runQuery: (ref, args) => run(ref, args),
     runMutation: (ref, args) => run(ref, args),
@@ -80,7 +90,14 @@ export function createContext({ store, registry, identity, depth = 0 }) {
   return ctx;
 }
 
-export async function invokeFunction({ store, registry, ref, args, identity, depth = 0 }) {
+export async function invokeFunction({
+  store,
+  registry,
+  ref,
+  args,
+  identity,
+  depth = 0,
+}) {
   const fn = lookupFunction(registry, ref);
   const ctx = createContext({ store, registry, identity, depth });
   const result = await fn.handler(ctx, args ?? {});

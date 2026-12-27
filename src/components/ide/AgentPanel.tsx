@@ -1,4 +1,3 @@
-import { useAction, useMutation, useQuery } from "@/lib/api";
 import {
   AlertCircle,
   Brain,
@@ -12,9 +11,10 @@ import {
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import { useAction, useMutation, useQuery } from "@/lib/api";
 import { api } from "@/lib/api.gen";
 import type { Id } from "@/lib/dataModel";
+import { cn } from "@/lib/utils";
 
 interface AgentPanelProps {
   projectId: Id<"projects">;

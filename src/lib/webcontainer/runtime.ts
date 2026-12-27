@@ -25,39 +25,44 @@ export class HardenedWebContainerRuntime {
   }
 
   public static async getInstance(): Promise<WebContainer> {
-    if (this.instance) return this.instance;
-    if (this.bootPromise) return this.bootPromise;
+    if (HardenedWebContainerRuntime.instance)
+      return HardenedWebContainerRuntime.instance;
+    if (HardenedWebContainerRuntime.bootPromise)
+      return HardenedWebContainerRuntime.bootPromise;
 
-    if (!this.isCrossOriginIsolated()) {
+    if (!HardenedWebContainerRuntime.isCrossOriginIsolated()) {
       throw new Error(
-        "WebContainer requires Cross-Origin-Opener-Policy (same-origin) and Cross-Origin-Embedder-Policy (credentialless/require-corp) headers."
+        "WebContainer requires Cross-Origin-Opener-Policy (same-origin) and Cross-Origin-Embedder-Policy (credentialless/require-corp) headers.",
       );
     }
 
-    this.bootPromise = WebContainer.boot()
+    HardenedWebContainerRuntime.bootPromise = WebContainer.boot()
       .then(container => {
-        this.instance = container;
+        HardenedWebContainerRuntime.instance = container;
         return container;
       })
       .catch(err => {
-        this.bootPromise = null;
-        throw new Error(`Failed to initialize WebContainer: ${err instanceof Error ? err.message : String(err)}`);
+        HardenedWebContainerRuntime.bootPromise = null;
+        throw new Error(
+          `Failed to initialize WebContainer: ${err instanceof Error ? err.message : String(err)}`,
+        );
       });
 
-    return this.bootPromise;
+    return HardenedWebContainerRuntime.bootPromise;
   }
 
   public static async executeCommand(
     command: string,
     args: string[] = [],
-    options: ExecutionOptions = {}
+    options: ExecutionOptions = {},
   ): Promise<ExecutionResult> {
-    const container = await this.getInstance();
-    const timeoutMs = options.timeoutMs ?? this.DEFAULT_TIMEOUT_MS;
+    const container = await HardenedWebContainerRuntime.getInstance();
+    const timeoutMs =
+      options.timeoutMs ?? HardenedWebContainerRuntime.DEFAULT_TIMEOUT_MS;
     const startTime = Date.now();
 
     let stdout = "";
-    let stderr = "";
+    const stderr = "";
     let timedOut = false;
 
     // Sanitize environment variables to avoid leaking browser tokens
@@ -77,7 +82,7 @@ export class HardenedWebContainerRuntime {
           stdout += chunk;
           options.onStdout?.(chunk);
         },
-      })
+      }),
     );
 
     const timeoutPromise = new Promise<number>((_, reject) => {
@@ -88,7 +93,11 @@ export class HardenedWebContainerRuntime {
         } catch {
           // Process might already be terminating
         }
-        reject(new Error(`Command '${command} ${args.join(" ")}' timed out after ${timeoutMs}ms`));
+        reject(
+          new Error(
+            `Command '${command} ${args.join(" ")}' timed out after ${timeoutMs}ms`,
+          ),
+        );
       }, timeoutMs);
 
       process.exit.then(() => clearTimeout(timer));
@@ -116,12 +125,12 @@ export class HardenedWebContainerRuntime {
   }
 
   public static async teardown(): Promise<void> {
-    if (this.instance) {
+    if (HardenedWebContainerRuntime.instance) {
       try {
-        await this.instance.teardown();
+        await HardenedWebContainerRuntime.instance.teardown();
       } finally {
-        this.instance = null;
-        this.bootPromise = null;
+        HardenedWebContainerRuntime.instance = null;
+        HardenedWebContainerRuntime.bootPromise = null;
       }
     }
   }

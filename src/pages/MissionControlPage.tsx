@@ -1,6 +1,6 @@
-import { useQuery } from "@/lib/api";
 import { useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router-dom";
+import { useQuery } from "@/lib/api";
 import { api } from "@/lib/api.gen";
 import type { Id } from "@/lib/dataModel";
 
@@ -451,12 +451,16 @@ export function MissionControlPage() {
 
   // ── Progress metrics ──────────────────────────────────────────────────────
   const totalTasks = (tasks ?? []).length;
-  const doneTaskCount = (tasks ?? []).filter((t: any) => t.status === "done").length;
+  const doneTaskCount = (tasks ?? []).filter(
+    (t: any) => t.status === "done",
+  ).length;
   const taskPct =
     totalTasks > 0 ? Math.round((doneTaskCount / totalTasks) * 100) : 0;
 
   const totalWork = (workItems ?? []).length;
-  const doneWork = (workItems ?? []).filter((w: any) => w.status === "done").length;
+  const doneWork = (workItems ?? []).filter(
+    (w: any) => w.status === "done",
+  ).length;
   const planPct = totalWork > 0 ? Math.round((doneWork / totalWork) * 100) : 0;
 
   const baseScore = totalTasks > 0 ? taskPct : planPct;
@@ -515,36 +519,43 @@ export function MissionControlPage() {
             No build sessions yet.
           </div>
         )}
-        {missions.map((ms: { status: AgentStatus; label: string; time: string; current?: boolean }) => {
-          const st = AGENT_STYLE[ms.status];
-          return (
-            <div
-              key={`${ms.label}-${ms.time}`}
-              className="px-2 py-2 rounded-[7px] border border-transparent"
-              style={{
-                background: ms.current
-                  ? "rgba(255,255,255,.06)"
-                  : "transparent",
-              }}
-            >
-              <div className="flex items-center gap-1.5">
-                <span
-                  className={`w-1.5 h-1.5 rounded-full shrink-0 inline-block${st.pulse ? " animate-pulse [animation-duration:1.2s]" : ""}`}
-                  style={{ background: st.dot }}
-                />
-                <span
-                  className="text-[11px] font-semibold leading-[1.3]"
-                  style={{ color: st.text }}
-                >
-                  {ms.label}
-                </span>
+        {missions.map(
+          (ms: {
+            status: AgentStatus;
+            label: string;
+            time: string;
+            current?: boolean;
+          }) => {
+            const st = AGENT_STYLE[ms.status];
+            return (
+              <div
+                key={`${ms.label}-${ms.time}`}
+                className="px-2 py-2 rounded-[7px] border border-transparent"
+                style={{
+                  background: ms.current
+                    ? "rgba(255,255,255,.06)"
+                    : "transparent",
+                }}
+              >
+                <div className="flex items-center gap-1.5">
+                  <span
+                    className={`w-1.5 h-1.5 rounded-full shrink-0 inline-block${st.pulse ? " animate-pulse [animation-duration:1.2s]" : ""}`}
+                    style={{ background: st.dot }}
+                  />
+                  <span
+                    className="text-[11px] font-semibold leading-[1.3]"
+                    style={{ color: st.text }}
+                  >
+                    {ms.label}
+                  </span>
+                </div>
+                <div className="text-[9px] text-[oklch(0.48_0.02_260)] ml-3 mt-0.5">
+                  {ms.time}
+                </div>
               </div>
-              <div className="text-[9px] text-[oklch(0.48_0.02_260)] ml-3 mt-0.5">
-                {ms.time}
-              </div>
-            </div>
-          );
-        })}
+            );
+          },
+        )}
       </div>
     </>
   );

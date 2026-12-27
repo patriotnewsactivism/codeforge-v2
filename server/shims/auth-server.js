@@ -12,7 +12,11 @@
  */
 export const authTables = {};
 
-const fn = (kind) => ({ __kind: kind, __isFunction: true, handler: async () => null });
+const fn = kind => ({
+  __kind: kind,
+  __isFunction: true,
+  handler: async () => null,
+});
 
 export function getAuthUserId(ctx) {
   return ctx?.__identity?.subject ?? null;
@@ -38,7 +42,7 @@ export function convexAuth() {
 export async function createAccount(ctx, { provider, account, profile }) {
   const existing = await ctx.db
     .query("users")
-    .filter((q) => q.eq(q.field("email"), profile?.email))
+    .filter(q => q.eq(q.field("email"), profile?.email))
     .first();
   const userId =
     existing?._id ??
@@ -58,7 +62,7 @@ export async function createAccount(ctx, { provider, account, profile }) {
 export async function retrieveAccount(ctx, { account }) {
   const rows = await ctx.db
     .query("authAccounts")
-    .filter((q) => q.eq(q.field("providerAccountId"), account?.id))
+    .filter(q => q.eq(q.field("providerAccountId"), account?.id))
     .collect();
   if (!rows.length) throw new Error("Account not found");
   const user = await ctx.db.get(rows[0].userId);
@@ -66,10 +70,13 @@ export async function retrieveAccount(ctx, { account }) {
   return { user, account: rows[0] };
 }
 
-export async function modifyAccountCredentials(ctx, { provider, account, secret }) {
+export async function modifyAccountCredentials(
+  ctx,
+  { provider, account, secret },
+) {
   const rows = await ctx.db
     .query("authAccounts")
-    .filter((q) => q.eq(q.field("providerAccountId"), account?.id))
+    .filter(q => q.eq(q.field("providerAccountId"), account?.id))
     .collect();
   if (!rows.length) throw new Error("Account not found");
   await ctx.db.patch(rows[0]._id, { secret });

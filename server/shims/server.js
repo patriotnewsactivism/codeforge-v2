@@ -12,13 +12,13 @@
 const builder =
   (kind, internal = false) =>
   (definition = {}) => ({
-  __kind: kind,
-  __internal: internal,
-  __isFunction: true,
-  args: definition.args ?? {},
-  returns: definition.returns,
-  handler: definition.handler,
-});
+    __kind: kind,
+    __internal: internal,
+    __isFunction: true,
+    args: definition.args ?? {},
+    returns: definition.returns,
+    handler: definition.handler,
+  });
 
 export const query = builder("query");
 export const mutation = builder("mutation");
@@ -27,7 +27,11 @@ export const internalQuery = builder("query", true);
 export const internalMutation = builder("mutation", true);
 export const internalAction = builder("action", true);
 
-export const httpAction = (handler) => ({ __kind: "http", __isFunction: true, handler });
+export const httpAction = handler => ({
+  __kind: "http",
+  __isFunction: true,
+  handler,
+});
 
 export function defineSchema(schema) {
   return schema;
@@ -90,19 +94,28 @@ export function cronJobs() {
   return jobs;
 }
 
-const UNSAFE = new Set(["then", "toJSON", "inspect", "constructor", "prototype", "nodeType"]);
+const UNSAFE = new Set([
+  "then",
+  "toJSON",
+  "inspect",
+  "constructor",
+  "prototype",
+  "nodeType",
+]);
 
 function namespaceRefs() {
   return new Proxy(
     {},
     {
       get(_target, moduleName) {
-        if (typeof moduleName === "symbol" || UNSAFE.has(moduleName)) return undefined;
+        if (typeof moduleName === "symbol" || UNSAFE.has(moduleName))
+          return undefined;
         return new Proxy(
           {},
           {
             get(_t2, name) {
-              if (typeof name === "symbol" || UNSAFE.has(name)) return undefined;
+              if (typeof name === "symbol" || UNSAFE.has(name))
+                return undefined;
               return { __module: String(moduleName), __name: String(name) };
             },
           },

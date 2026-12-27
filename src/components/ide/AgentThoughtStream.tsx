@@ -1,9 +1,9 @@
-import { useQuery } from "@/lib/api";
 import { Brain } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { cn } from "@/lib/utils";
+import { useQuery } from "@/lib/api";
 import { api } from "@/lib/api.gen";
 import type { Id } from "@/lib/dataModel";
+import { cn } from "@/lib/utils";
 
 interface ThoughtStreamProps {
   projectId: Id<"projects">;

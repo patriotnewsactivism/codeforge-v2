@@ -10,7 +10,7 @@
  *
  * Only shown to Lifetime plan users.
  */
-import { useAction, useMutation, useQuery } from "@/lib/api";
+
 import {
   AlertCircle,
   CheckCircle2,
@@ -24,6 +24,7 @@ import {
 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
+import { useAction, useMutation, useQuery } from "@/lib/api";
 import { api } from "@/lib/api.gen";
 
 // ─── Provider metadata ────────────────────────────────────────────────────────

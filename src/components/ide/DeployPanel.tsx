@@ -3,7 +3,6 @@
  * Instant preview, share link, ZIP export, GitHub Pages, Vercel/Netlify.
  */
 
-import { useQuery } from "@/lib/api";
 import {
   Check,
   Download,
@@ -19,6 +18,7 @@ import { toast } from "sonner";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useQuery } from "@/lib/api";
 import { api } from "@/lib/api.gen";
 import type { Id } from "@/lib/dataModel";
 import { PublishButton } from "./PublishButton";

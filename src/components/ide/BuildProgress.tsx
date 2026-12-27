@@ -1,4 +1,3 @@
-import { useQuery } from "@/lib/api";
 import {
   AlertCircle,
   Bug,
@@ -10,9 +9,10 @@ import {
   Sparkles,
 } from "lucide-react";
 import { useEffect, useRef } from "react";
-import { cn } from "@/lib/utils";
+import { useQuery } from "@/lib/api";
 import { api } from "@/lib/api.gen";
 import type { Id } from "@/lib/dataModel";
+import { cn } from "@/lib/utils";
 
 const ACTION_ICONS: Record<string, React.ElementType> = {
   plan: Sparkles,

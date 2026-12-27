@@ -1,4 +1,3 @@
-import { useAction, useAuthActions } from "@/lib/api";
 import { CheckCircle, ExternalLink, Github, Loader2 } from "lucide-react";
 import { useState } from "react";
 import { toast } from "sonner";
@@ -12,6 +11,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Input } from "@/components/ui/input";
+import { useAction, useAuthActions } from "@/lib/api";
 import { api } from "@/lib/api.gen";
 
 export function GitHubConnectDialog({

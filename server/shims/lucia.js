@@ -12,13 +12,17 @@ const SALT = "codeforge-local";
 
 export class Scrypt {
   async hash(password) {
-    const digest = crypto.scryptSync(String(password), SALT, 32).toString("hex");
+    const digest = crypto
+      .scryptSync(String(password), SALT, 32)
+      .toString("hex");
     return `scrypt:${digest}`;
   }
 
   async verify(hash, password) {
     const expected = String(hash).replace("scrypt:", "");
-    const actual = crypto.scryptSync(String(password), SALT, 32).toString("hex");
+    const actual = crypto
+      .scryptSync(String(password), SALT, 32)
+      .toString("hex");
     return expected === actual;
   }
 }

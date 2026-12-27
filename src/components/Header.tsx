@@ -1,7 +1,7 @@
-import { useConvexAuth } from "@/lib/api";
 import { Code2 } from "lucide-react";
 import { Link } from "react-router-dom";
 import { Button } from "@/components/ui/button";
+import { useConvexAuth } from "@/lib/api";
 import { APP_NAME } from "@/lib/constants";
 
 export function Header() {

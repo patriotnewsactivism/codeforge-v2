@@ -11,6 +11,7 @@
 
 import { Loader2, Lock, RefreshCw, ServerCog, Terminal, X } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
+import type { Doc } from "@/lib/dataModel";
 import {
   detectProjectKind,
   type RuntimeFile,
@@ -18,7 +19,6 @@ import {
 } from "@/lib/runtime/types";
 import { WebContainerRuntime } from "@/lib/runtime/webcontainer";
 import { cn } from "@/lib/utils";
-import type { Doc } from "@/lib/dataModel";
 import { InteractiveTerminal } from "./InteractiveTerminal";
 import { LivePreview } from "./LivePreview";
 

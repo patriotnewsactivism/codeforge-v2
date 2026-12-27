@@ -38,22 +38,23 @@
  *   (consumed by the ported function modules, see server/README.md)
  */
 import crypto from "node:crypto";
-import { createBudget, RESERVED_EMAILS } from "./runtime/budget.js";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
-
-import { Store } from "./runtime/store.js";
+import { createBudget, RESERVED_EMAILS } from "./runtime/budget.js";
 import { createContext, invokeFunction } from "./runtime/context.js";
 import { AccessError, authorize } from "./runtime/guard.js";
 import { buildRegistry } from "./runtime/load.js";
+import { Store } from "./runtime/store.js";
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const ROOT = path.join(HERE, "..");
 const FUNCTIONS_DIR = path.join(HERE, "functions");
 const BUILD_DIR = path.join(HERE, ".build");
 const DATA_FILE =
-  process.env.API_DATA_FILE || process.env.BACKEND_DATA_FILE || path.join(HERE, "data", "db.json");
+  process.env.API_DATA_FILE ||
+  process.env.BACKEND_DATA_FILE ||
+  path.join(HERE, "data", "db.json");
 const PORT = Number(process.env.API_PORT || process.env.BACKEND_PORT || 4101);
 const IS_PREVIEW = process.env.IS_PREVIEW === "true";
 
@@ -94,7 +95,10 @@ let loadError = null;
 
 async function reloadFunctions() {
   try {
-    const built = await buildRegistry({ functionsDir: FUNCTIONS_DIR, outDir: BUILD_DIR });
+    const built = await buildRegistry({
+      functionsDir: FUNCTIONS_DIR,
+      outDir: BUILD_DIR,
+    });
     registry = built.registry;
     httpRoutes = built.httpRoutes;
     loadError = null;
@@ -106,7 +110,10 @@ async function reloadFunctions() {
 }
 
 // ─── Sessions ───────────────────────────────────────────────────
-const hashPassword = (password, salt = crypto.randomBytes(16).toString("hex")) => ({
+const hashPassword = (
+  password,
+  salt = crypto.randomBytes(16).toString("hex"),
+) => ({
   salt,
   hash: crypto.scryptSync(password, salt, 64).toString("hex"),
 });
@@ -122,8 +129,16 @@ const verifyPassword = (password, salt, expected) => {
 // fixed salt "codeforge-local", 32-byte output, stored as `scrypt:<hex>`.
 const verifyTestSecret = (password, stored) => {
   const expected = String(stored || "").replace("scrypt:", "");
-  const actual = crypto.scryptSync(String(password), "codeforge-local", 32).toString("hex");
-  return expected.length === actual.length && crypto.timingSafeEqual(Buffer.from(expected, "hex"), Buffer.from(actual, "hex"));
+  const actual = crypto
+    .scryptSync(String(password), "codeforge-local", 32)
+    .toString("hex");
+  return (
+    expected.length === actual.length &&
+    crypto.timingSafeEqual(
+      Buffer.from(expected, "hex"),
+      Buffer.from(actual, "hex"),
+    )
+  );
 };
 
 function identityForToken(token) {
@@ -149,7 +164,9 @@ function createSession(userId) {
 }
 
 function findUserByEmail(email) {
-  return store.all("users").find((u) => (u.email || "").toLowerCase() === String(email).toLowerCase());
+  return store
+    .all("users")
+    .find(u => (u.email || "").toLowerCase() === String(email).toLowerCase());
 }
 
 // ─── HTTP helpers ───────────────────────────────────────────────
@@ -162,23 +179,28 @@ const json = (res, status, payload) => {
   res.end(body);
 };
 
-const readBody = (req) =>
+const readBody = req =>
   new Promise((resolve, reject) => {
     const chunks = [];
-    req.on("data", (chunk) => chunks.push(chunk));
+    req.on("data", chunk => chunks.push(chunk));
     req.on("end", () => resolve(Buffer.concat(chunks).toString("utf8")));
     req.on("error", reject);
   });
 
-const tokenFrom = (req) => {
+const tokenFrom = req => {
   const header = req.headers.authorization || "";
   if (header.toLowerCase().startsWith("bearer ")) return header.slice(7).trim();
   return req.headers["x-auth-token"] || null;
 };
 
 // The last X-Forwarded-For entry is the one our own proxy added.
-const clientIp = (req) =>
-  String(req.headers["x-forwarded-for"] || "").split(",").pop().trim() || req.socket.remoteAddress || "unknown";
+const clientIp = req =>
+  String(req.headers["x-forwarded-for"] || "")
+    .split(",")
+    .pop()
+    .trim() ||
+  req.socket.remoteAddress ||
+  "unknown";
 
 // ─── SSE ────────────────────────────────────────────────────────
 const sseClients = new Set();
@@ -209,7 +231,8 @@ const OTP_TTL_MS = 15 * 60 * 1000;
 
 function emailProvider(kind) {
   const mod = registry.email;
-  const provider = kind === "reset" ? mod?.CodeForgePasswordReset : mod?.CodeForgeEmail;
+  const provider =
+    kind === "reset" ? mod?.CodeForgePasswordReset : mod?.CodeForgeEmail;
   if (!provider || typeof provider.sendVerificationRequest !== "function") {
     throw new Error("Email provider is not loaded");
   }
@@ -236,8 +259,10 @@ function consumeOtp(email, code, kind) {
   const rows = store
     .all("authVerificationCodes")
     .filter(
-      (row) =>
-        row.email === String(email).toLowerCase() && row.code === String(code) && row.kind === kind,
+      row =>
+        row.email === String(email).toLowerCase() &&
+        row.code === String(code) &&
+        row.kind === kind,
     )
     .sort((a, b) => b._creationTime - a._creationTime);
   const row = rows[0];
@@ -250,7 +275,8 @@ function consumeOtp(email, code, kind) {
 const oauthStates = new Map(); // state -> { provider, returnTo, createdAt }
 
 function apiBaseFor(req) {
-  if (process.env.API_PUBLIC_URL) return process.env.API_PUBLIC_URL.replace(/\/$/, "");
+  if (process.env.API_PUBLIC_URL)
+    return process.env.API_PUBLIC_URL.replace(/\/$/, "");
   const proto = req.headers["x-forwarded-proto"] || "http";
   const host = req.headers.host || `127.0.0.1:${PORT}`;
   return `${proto}://${host}`;
@@ -281,8 +307,10 @@ function handleOAuthStart(req, res, provider) {
     return json(res, 400, { error: `${provider} OAuth is not configured` });
   }
   const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
-  let returnTo = url.searchParams.get("redirect") || process.env.SITE_URL || "/";
-  if (!returnTo.startsWith("/") && !/^https?:\/\//.test(returnTo)) returnTo = "/";
+  let returnTo =
+    url.searchParams.get("redirect") || process.env.SITE_URL || "/";
+  if (!returnTo.startsWith("/") && !/^https?:\/\//.test(returnTo))
+    returnTo = "/";
   const state = crypto.randomBytes(16).toString("hex");
   oauthStates.set(state, { provider, returnTo, createdAt: Date.now() });
   const redirectUri = `${apiBaseFor(req)}/api/auth/oauth/${provider}/callback`;
@@ -292,7 +320,8 @@ function handleOAuthStart(req, res, provider) {
   authorize.searchParams.set("response_type", "code");
   authorize.searchParams.set("scope", config.scope);
   authorize.searchParams.set("state", state);
-  if (provider === "google") authorize.searchParams.set("access_type", "offline");
+  if (provider === "google")
+    authorize.searchParams.set("access_type", "offline");
   res.writeHead(302, { Location: authorize.toString() });
   res.end();
 }
@@ -302,7 +331,10 @@ async function exchangeCode(provider, code, redirectUri) {
   if (provider === "github") {
     const res = await fetch(config.tokenUrl, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Accept: "application/json" },
+      headers: {
+        "Content-Type": "application/json",
+        Accept: "application/json",
+      },
       body: JSON.stringify({
         client_id: config.clientId,
         client_secret: config.clientSecret,
@@ -311,7 +343,8 @@ async function exchangeCode(provider, code, redirectUri) {
       }),
     });
     const data = await res.json();
-    if (!res.ok || !data.access_token) throw new Error(data.error_description || "GitHub token exchange failed");
+    if (!res.ok || !data.access_token)
+      throw new Error(data.error_description || "GitHub token exchange failed");
     return data.access_token;
   }
   const body = new URLSearchParams({
@@ -327,25 +360,36 @@ async function exchangeCode(provider, code, redirectUri) {
     body,
   });
   const data = await res.json();
-  if (!res.ok || !data.access_token) throw new Error(data.error_description || "Google token exchange failed");
+  if (!res.ok || !data.access_token)
+    throw new Error(data.error_description || "Google token exchange failed");
   return data.access_token;
 }
 
 async function fetchOAuthProfile(provider, accessToken) {
   if (provider === "github") {
     const res = await fetch("https://api.github.com/user", {
-      headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/vnd.github+json" },
+      headers: {
+        Authorization: `Bearer ${accessToken}`,
+        Accept: "application/vnd.github+json",
+      },
     });
     if (!res.ok) throw new Error("GitHub profile fetch failed");
     const profile = await res.json();
     let email = profile.email || null;
     if (!email) {
       const emailsRes = await fetch("https://api.github.com/user/emails", {
-        headers: { Authorization: `Bearer ${accessToken}`, Accept: "application/vnd.github+json" },
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          Accept: "application/vnd.github+json",
+        },
       });
       if (emailsRes.ok) {
         const emails = await emailsRes.json();
-        email = (emails.find((e) => e.primary && e.verified) || emails.find((e) => e.verified))?.email || null;
+        email =
+          (
+            emails.find(e => e.primary && e.verified) ||
+            emails.find(e => e.verified)
+          )?.email || null;
       }
     }
     if (!email) throw new Error("GitHub account has no visible email address");
@@ -363,7 +407,12 @@ async function fetchOAuthProfile(provider, accessToken) {
   if (!res.ok) throw new Error("Google profile fetch failed");
   const profile = await res.json();
   if (!profile.email) throw new Error("Google account has no email address");
-  return { id: String(profile.sub), email: profile.email, name: profile.name, image: profile.picture };
+  return {
+    id: String(profile.sub),
+    email: profile.email,
+    name: profile.name,
+    image: profile.picture,
+  };
 }
 
 async function handleOAuthCallback(req, res, provider) {
@@ -373,12 +422,18 @@ async function handleOAuthCallback(req, res, provider) {
   const saved = state ? oauthStates.get(state) : null;
   if (state) oauthStates.delete(state);
   const returnTo = saved?.returnTo || process.env.SITE_URL || "/";
-  const fail = (message) => {
+  const fail = message => {
     const sep = returnTo.includes("?") ? "&" : "?";
-    res.writeHead(302, { Location: `${returnTo}${sep}oauth_error=${encodeURIComponent(message)}` });
+    res.writeHead(302, {
+      Location: `${returnTo}${sep}oauth_error=${encodeURIComponent(message)}`,
+    });
     res.end();
   };
-  if (!saved || saved.provider !== provider || Date.now() - saved.createdAt > 10 * 60 * 1000) {
+  if (
+    !saved ||
+    saved.provider !== provider ||
+    Date.now() - saved.createdAt > 10 * 60 * 1000
+  ) {
     return fail("Invalid or expired OAuth state");
   }
   if (!code) return fail("Missing OAuth code");
@@ -388,7 +443,9 @@ async function handleOAuthCallback(req, res, provider) {
     const profile = await fetchOAuthProfile(provider, accessToken);
     const email = profile.email.toLowerCase();
     let user = findUserByEmail(email);
-    const patch = { emailVerificationTime: user?.emailVerificationTime ?? Date.now() };
+    const patch = {
+      emailVerificationTime: user?.emailVerificationTime ?? Date.now(),
+    };
     if (profile.name && !user?.name) patch.name = profile.name;
     if (profile.image && !user?.image) patch.image = profile.image;
     if (provider === "github") patch.githubToken = profile.githubToken;
@@ -396,12 +453,21 @@ async function handleOAuthCallback(req, res, provider) {
       store.patch(user._id, patch);
     } else {
       budget.consumeSignup(clientIp(req));
-      const userId = store.insert("users", { email, name: profile.name, image: profile.image, ...patch });
+      const userId = store.insert("users", {
+        email,
+        name: profile.name,
+        image: profile.image,
+        ...patch,
+      });
       user = store.get(userId);
     }
     const existingAccount = store
       .all("authAccounts")
-      .find((a) => a.provider === `oauth-${provider}` && a.providerAccountId === profile.id);
+      .find(
+        a =>
+          a.provider === `oauth-${provider}` &&
+          a.providerAccountId === profile.id,
+      );
     if (!existingAccount) {
       store.insert("authAccounts", {
         userId: user._id,
@@ -414,7 +480,10 @@ async function handleOAuthCallback(req, res, provider) {
     res.writeHead(302, { Location: `${returnTo}${sep}token=${token}` });
     res.end();
   } catch (error) {
-    console.error(`[backend] ${provider} OAuth callback failed:`, error.message);
+    console.error(
+      `[backend] ${provider} OAuth callback failed:`,
+      error.message,
+    );
     return fail(error.message || "OAuth failed");
   }
 }
@@ -431,7 +500,9 @@ async function handleAuth(req, res, action) {
 
   if (action === "me") {
     const identity = identityForToken(tokenFrom(req));
-    return json(res, 200, { user: identity ? store.get(identity.subject) : null });
+    return json(res, 200, {
+      user: identity ? store.get(identity.subject) : null,
+    });
   }
 
   if (action === "signOut") {
@@ -446,14 +517,18 @@ async function handleAuth(req, res, action) {
   // Test credentials (convex/testAuth.ts): @test.local accounts, preview only.
   if (action === "test/signIn") {
     if (!IS_PREVIEW) return json(res, 404, { error: "Not found" });
-    const email = String(body.email || "").trim().toLowerCase();
+    const email = String(body.email || "")
+      .trim()
+      .toLowerCase();
     const password = String(body.password || "");
     if (!email.endsWith("@test.local")) {
-      return json(res, 400, { error: "Only @test.local emails allowed for test auth" });
+      return json(res, 400, {
+        error: "Only @test.local emails allowed for test auth",
+      });
     }
     const account = store
       .all("authAccounts")
-      .find((a) => a.provider === "test" && a.providerAccountId === email);
+      .find(a => a.provider === "test" && a.providerAccountId === email);
     if (!account || !verifyTestSecret(password, account.secret)) {
       return json(res, 400, { error: "Invalid email or password" });
     }
@@ -463,7 +538,9 @@ async function handleAuth(req, res, action) {
 
   // Email OTP (Resend) — sign-in code.
   if (action === "email/code") {
-    const email = String(body.email || "").trim().toLowerCase();
+    const email = String(body.email || "")
+      .trim()
+      .toLowerCase();
     if (!email) return json(res, 400, { error: "Email is required" });
     try {
       await sendOtp("email", email);
@@ -474,9 +551,12 @@ async function handleAuth(req, res, action) {
   }
 
   if (action === "email/verify") {
-    const email = String(body.email || "").trim().toLowerCase();
+    const email = String(body.email || "")
+      .trim()
+      .toLowerCase();
     const code = String(body.code || "").trim();
-    if (!email || !code) return json(res, 400, { error: "Email and code are required" });
+    if (!email || !code)
+      return json(res, 400, { error: "Email and code are required" });
     if (!consumeOtp(email, code, "email")) {
       return json(res, 400, { error: "Invalid or expired code" });
     }
@@ -498,11 +578,13 @@ async function handleAuth(req, res, action) {
 
   // Password reset (Resend OTP).
   if (action === "password/forgot") {
-    const email = String(body.email || "").trim().toLowerCase();
+    const email = String(body.email || "")
+      .trim()
+      .toLowerCase();
     if (!email) return json(res, 400, { error: "Email is required" });
     const account = store
       .all("authAccounts")
-      .find((a) => a.provider === "password" && a.providerAccountId === email);
+      .find(a => a.provider === "password" && a.providerAccountId === email);
     try {
       // Same response whether or not the account exists (no enumeration).
       if (account) await sendOtp("reset", email);
@@ -513,37 +595,52 @@ async function handleAuth(req, res, action) {
   }
 
   if (action === "password/reset") {
-    const email = String(body.email || "").trim().toLowerCase();
+    const email = String(body.email || "")
+      .trim()
+      .toLowerCase();
     const code = String(body.code || "").trim();
     const newPassword = String(body.newPassword || "");
-    if (!email || !code) return json(res, 400, { error: "Email and code are required" });
+    if (!email || !code)
+      return json(res, 400, { error: "Email and code are required" });
     if (newPassword.length < 8) {
-      return json(res, 400, { error: "Password must be at least 8 characters" });
+      return json(res, 400, {
+        error: "Password must be at least 8 characters",
+      });
     }
     if (!consumeOtp(email, code, "reset")) {
       return json(res, 400, { error: "Invalid or expired code" });
     }
     const account = store
       .all("authAccounts")
-      .find((a) => a.provider === "password" && a.providerAccountId === email);
-    if (!account) return json(res, 400, { error: "No password account for this email" });
+      .find(a => a.provider === "password" && a.providerAccountId === email);
+    if (!account)
+      return json(res, 400, { error: "No password account for this email" });
     const { salt, hash } = hashPassword(newPassword);
     store.patch(account._id, { salt, secret: hash });
     return json(res, 200, { ok: true });
   }
 
-  const email = String(body.email || "").trim().toLowerCase();
+  const email = String(body.email || "")
+    .trim()
+    .toLowerCase();
   const password = String(body.password || "");
   if (!email) return json(res, 400, { error: "Email is required" });
 
   if (action === "signUp") {
     if (password.length < 8) {
-      return json(res, 400, { error: "Password must be at least 8 characters" });
+      return json(res, 400, {
+        error: "Password must be at least 8 characters",
+      });
     }
     const existing = findUserByEmail(email);
-    if (existing) return json(res, 400, { error: "An account with this email already exists" });
+    if (existing)
+      return json(res, 400, {
+        error: "An account with this email already exists",
+      });
     if (RESERVED_EMAILS.has(email)) {
-      return json(res, 403, { error: "This address can only be used with a verified sign-in" });
+      return json(res, 403, {
+        error: "This address can only be used with a verified sign-in",
+      });
     }
     budget.consumeSignup(clientIp(req));
     const userId = store.insert("users", {
@@ -566,7 +663,7 @@ async function handleAuth(req, res, action) {
   if (action === "signIn") {
     const account = store
       .all("authAccounts")
-      .find((a) => a.provider === "password" && a.providerAccountId === email);
+      .find(a => a.provider === "password" && a.providerAccountId === email);
     if (!account || !verifyPassword(password, account.salt, account.secret)) {
       return json(res, 400, { error: "Invalid email or password" });
     }
@@ -589,14 +686,18 @@ async function handleFunction(req, res, kind) {
 
   const identity = identityForToken(tokenFrom(req));
   const ref = String(body.path || "");
-  if (!ref.includes(".")) return json(res, 400, { error: `Invalid function path "${ref}"` });
-  if (loadError) return json(res, 500, { error: `Backend failed to load: ${loadError}` });
+  if (!ref.includes("."))
+    return json(res, 400, { error: `Invalid function path "${ref}"` });
+  if (loadError)
+    return json(res, 500, { error: `Backend failed to load: ${loadError}` });
 
   const started = Date.now();
   try {
     const args = body.args ?? {};
     authorize({ store, registry, ref, args, identity });
-    const result = await budget.runAs(identity, () => invokeFunction({ store, registry, ref, args, identity }));
+    const result = await budget.runAs(identity, () =>
+      invokeFunction({ store, registry, ref, args, identity }),
+    );
     if (kind !== "query") broadcastChange();
     return json(res, 200, { result });
   } catch (error) {
@@ -614,7 +715,7 @@ async function handleFunction(req, res, kind) {
 // ─── HTTP actions (server/functions/http.ts) ────────────────────
 async function handleHttpAction(req, res, pathname) {
   const url = new URL(req.url, `http://${req.headers.host || "localhost"}`);
-  const route = httpRoutes.find((candidate) => {
+  const route = httpRoutes.find(candidate => {
     const method = candidate.method || "GET";
     if (method !== req.method) return false;
     if (candidate.path) return candidate.path === pathname;
@@ -624,9 +725,16 @@ async function handleHttpAction(req, res, pathname) {
   if (!route) return json(res, 404, { error: "Not found" });
 
   const identity = identityForToken(tokenFrom(req));
-  const body = req.method === "GET" || req.method === "HEAD" ? undefined : await readBody(req);
+  const body =
+    req.method === "GET" || req.method === "HEAD"
+      ? undefined
+      : await readBody(req);
   try {
-    const request = new Request(url, { method: req.method, headers: req.headers, body });
+    const request = new Request(url, {
+      method: req.method,
+      headers: req.headers,
+      body,
+    });
     const response = await budget.runAs(identity, () =>
       route.handler(createContext({ store, registry, identity }), request),
     );
@@ -635,7 +743,8 @@ async function handleHttpAction(req, res, pathname) {
     res.end(Buffer.from(await response.arrayBuffer()));
   } catch (error) {
     console.error(`[backend] /http ${req.method} ${pathname} failed:`, error);
-    if (!res.headersSent) json(res, 500, { error: error?.message || String(error) });
+    if (!res.headersSent)
+      json(res, 500, { error: error?.message || String(error) });
     else res.end();
   }
 }
@@ -646,7 +755,8 @@ const server = http.createServer(async (req, res) => {
   const pathname = url.pathname;
 
   try {
-    if (pathname === "/api/health") return json(res, 200, { ok: true, version: store.data.version });
+    if (pathname === "/api/health")
+      return json(res, 200, { ok: true, version: store.data.version });
 
     if (pathname === "/api/events") {
       res.writeHead(200, {
@@ -655,7 +765,9 @@ const server = http.createServer(async (req, res) => {
         Connection: "keep-alive",
         "X-Accel-Buffering": "no",
       });
-      res.write(`event: change\ndata: ${JSON.stringify({ version: store.data.version })}\n\n`);
+      res.write(
+        `event: change\ndata: ${JSON.stringify({ version: store.data.version })}\n\n`,
+      );
       sseClients.add(res);
       const heartbeat = setInterval(() => {
         try {
@@ -672,7 +784,11 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    if (pathname === "/api/query" || pathname === "/api/mutation" || pathname === "/api/action") {
+    if (
+      pathname === "/api/query" ||
+      pathname === "/api/mutation" ||
+      pathname === "/api/action"
+    ) {
       return await handleFunction(req, res, pathname.split("/").pop());
     }
 
@@ -682,14 +798,19 @@ const server = http.createServer(async (req, res) => {
       if ((provider === "github" || provider === "google") && !tail) {
         return handleOAuthStart(req, res, provider);
       }
-      if ((provider === "github" || provider === "google") && tail === "callback") {
+      if (
+        (provider === "github" || provider === "google") &&
+        tail === "callback"
+      ) {
         return await handleOAuthCallback(req, res, provider);
       }
       return json(res, 404, { error: "Not found" });
     }
 
     if (pathname.startsWith("/api/auth/callback/")) {
-      const provider = pathname.slice("/api/auth/callback/".length).split("/")[0];
+      const provider = pathname
+        .slice("/api/auth/callback/".length)
+        .split("/")[0];
       if (provider === "github" || provider === "google") {
         return await handleOAuthCallback(req, res, provider);
       }
@@ -716,7 +837,8 @@ const server = http.createServer(async (req, res) => {
   } catch (error) {
     console.error("[backend] request failed:", error);
     const status = error?.name === "BudgetError" ? 429 : 500;
-    if (!res.headersSent) json(res, status, { error: error?.message || String(error) });
+    if (!res.headersSent)
+      json(res, status, { error: error?.message || String(error) });
     else res.end();
   }
 });
@@ -750,15 +872,19 @@ if (!loadError) {
       ref: "taskQueue.schedulerTick",
       args: {},
       identity: null,
-    }).catch((error) => console.error("[backend] schedulerTick failed:", error.message));
+    }).catch(error =>
+      console.error("[backend] schedulerTick failed:", error.message),
+    );
   }, 30_000);
 }
 
 const PID_FILE = path.join(path.dirname(DATA_FILE), "server.pid");
 
-server.on("error", (error) => {
+server.on("error", error => {
   if (error.code === "EADDRINUSE") {
-    console.error(`[backend] port ${PORT} is already in use — reusing the running backend`);
+    console.error(
+      `[backend] port ${PORT} is already in use — reusing the running backend`,
+    );
     process.exit(0);
   }
   throw error;

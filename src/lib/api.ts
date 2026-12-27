@@ -30,6 +30,7 @@
  *   password provider: same /api/auth endpoints, same credentials.
  */
 
+import type { ReactNode } from "react";
 import {
   createContext,
   createElement,
@@ -41,15 +42,15 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
 
 export const SESSION_TOKEN_KEY = "cf_session";
 
 /** Base URL of the Docker backend. Empty string = same origin as the SPA. */
-export const apiBaseUrl: string = (
-  import.meta.env.VITE_API_URL ?? ""
-).replace(/\/$/, "");
+export const apiBaseUrl: string = (import.meta.env.VITE_API_URL ?? "").replace(
+  /\/$/,
+  "",
+);
 
 /** A reference to one backend function, as emitted in `api.gen.ts`. */
 export type FunctionRef = {
@@ -174,8 +175,7 @@ class BackendClient {
       payload = null;
     }
     if (!response.ok) {
-      const message =
-        payload?.error || `Request failed (${response.status})`;
+      const message = payload?.error || `Request failed (${response.status})`;
       throw new Error(message);
     }
     if (payload?.error) throw new Error(payload.error);
@@ -196,7 +196,8 @@ class BackendClient {
         console.warn(`[backend] query ${path} failed: ${error?.message}`);
       }
       // A refused project is an answer, not a load in progress.
-      if (path === "projects.get" && error?.message === "Not found") return null;
+      if (path === "projects.get" && error?.message === "Not found")
+        return null;
       return undefined;
     }
   }
@@ -456,10 +457,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       setState({ isLoading: false, isAuthenticated: false, user: null });
       return;
     }
-    setState((previous) => ({ ...previous, isLoading: true }));
+    setState(previous => ({ ...previous, isLoading: true }));
     backend
       .me()
-      .then((user) => {
+      .then(user => {
         if (cancelled) return;
         setState({ isLoading: false, isAuthenticated: Boolean(user), user });
       })

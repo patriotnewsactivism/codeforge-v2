@@ -11,8 +11,8 @@
 import fs from "node:fs";
 import path from "node:path";
 
-const clone = (doc) => (doc ? { ...doc } : doc);
-const tableOf = (id) => (typeof id === "string" ? id.split(":")[0] : "");
+const clone = doc => (doc ? { ...doc } : doc);
+const tableOf = id => (typeof id === "string" ? id.split(":")[0] : "");
 
 class Query {
   constructor(store, table) {
@@ -27,23 +27,23 @@ class Query {
     if (callback) {
       const builder = {
         eq: (field, value) => {
-          this.filters.push((doc) => doc[field] === value);
+          this.filters.push(doc => doc[field] === value);
           return builder;
         },
         gt: (field, value) => {
-          this.filters.push((doc) => doc[field] > value);
+          this.filters.push(doc => doc[field] > value);
           return builder;
         },
         gte: (field, value) => {
-          this.filters.push((doc) => doc[field] >= value);
+          this.filters.push(doc => doc[field] >= value);
           return builder;
         },
         lt: (field, value) => {
-          this.filters.push((doc) => doc[field] < value);
+          this.filters.push(doc => doc[field] < value);
           return builder;
         },
         lte: (field, value) => {
-          this.filters.push((doc) => doc[field] <= value);
+          this.filters.push(doc => doc[field] <= value);
           return builder;
         },
       };
@@ -54,17 +54,25 @@ class Query {
 
   filter(callback) {
     const operand = (value, doc) =>
-      value && typeof value === "object" && "__field" in value ? doc[value.__field] : value;
+      value && typeof value === "object" && "__field" in value
+        ? doc[value.__field]
+        : value;
     const predicate = callback({
-      field: (name) => ({ __field: name }),
-      eq: (a, b) => (doc) => operand(a, doc) === operand(b, doc),
-      neq: (a, b) => (doc) => operand(a, doc) !== operand(b, doc),
-      gt: (a, b) => (doc) => operand(a, doc) > operand(b, doc),
-      gte: (a, b) => (doc) => operand(a, doc) >= operand(b, doc),
-      lt: (a, b) => (doc) => operand(a, doc) < operand(b, doc),
-      lte: (a, b) => (doc) => operand(a, doc) <= operand(b, doc),
-      and: (...fns) => (doc) => fns.every((fn) => fn(doc)),
-      or: (...fns) => (doc) => fns.some((fn) => fn(doc)),
+      field: name => ({ __field: name }),
+      eq: (a, b) => doc => operand(a, doc) === operand(b, doc),
+      neq: (a, b) => doc => operand(a, doc) !== operand(b, doc),
+      gt: (a, b) => doc => operand(a, doc) > operand(b, doc),
+      gte: (a, b) => doc => operand(a, doc) >= operand(b, doc),
+      lt: (a, b) => doc => operand(a, doc) < operand(b, doc),
+      lte: (a, b) => doc => operand(a, doc) <= operand(b, doc),
+      and:
+        (...fns) =>
+        doc =>
+          fns.every(fn => fn(doc)),
+      or:
+        (...fns) =>
+        doc =>
+          fns.some(fn => fn(doc)),
     });
     if (typeof predicate === "function") this.filters.push(predicate);
     return this;
@@ -83,7 +91,7 @@ class Query {
   async collect() {
     let docs = this.store.all(this.table);
     for (const predicate of this.filters) {
-      docs = docs.filter((doc) => predicate(doc));
+      docs = docs.filter(doc => predicate(doc));
     }
     docs.sort((a, b) => a._creationTime - b._creationTime);
     if (this.desc) docs.reverse();
@@ -98,7 +106,8 @@ class Query {
 
   async unique() {
     const docs = await this.collect();
-    if (docs.length > 1) throw new Error(`Expected at most one document in "${this.table}"`);
+    if (docs.length > 1)
+      throw new Error(`Expected at most one document in "${this.table}"`);
     return docs[0] ?? null;
   }
 
@@ -128,7 +137,13 @@ export class Store {
   constructor(file) {
     this.file = file;
     this.listeners = new Set();
-    this.data = { tables: {}, seq: 1, clock: Date.now(), sessions: {}, version: 0 };
+    this.data = {
+      tables: {},
+      seq: 1,
+      clock: Date.now(),
+      sessions: {},
+      version: 0,
+    };
     this.load();
     this.saveTimer = null;
   }
@@ -192,14 +207,16 @@ export class Store {
   }
 
   insert(table, document) {
-    if (!table || typeof table !== "string") throw new Error("db.insert requires a table name");
+    if (!table || typeof table !== "string")
+      throw new Error("db.insert requires a table name");
     const id = `${table}:${(this.data.seq++).toString(36)}`;
     const doc = {
       ...document,
       _id: id,
       _creationTime: this.data.clock++,
     };
-    (this.data.tables[table] ||= {})[id] = doc;
+    this.data.tables[table] ||= {};
+    this.data.tables[table][id] = doc;
     this.touch();
     return id;
   }

@@ -2,8 +2,9 @@
  * COSTBAR — Live cost meter across all active agents.
  * Shows today's spend, token counts, and active agent count.
  */
-import { useQuery } from "@/lib/api";
+
 import { Bot, DollarSign, TrendingUp, Zap } from "lucide-react";
+import { useQuery } from "@/lib/api";
 import { api } from "@/lib/api.gen";
 import type { Id } from "@/lib/dataModel";
 

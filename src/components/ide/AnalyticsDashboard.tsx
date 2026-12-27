@@ -2,7 +2,7 @@
  * AnalyticsDashboard.tsx — CodeForge Analytics Dashboard
  * 8-panel analytics view powered by api.dashboard.getDashboard
  */
-import { useQuery } from "@/lib/api";
+
 import {
   Activity,
   AlertTriangle,
@@ -21,6 +21,7 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { ScrollArea } from "@/components/ui/scroll-area";
+import { useQuery } from "@/lib/api";
 import { api } from "@/lib/api.gen";
 import type { Id } from "@/lib/dataModel";
 

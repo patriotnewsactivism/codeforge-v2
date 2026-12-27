@@ -1,5 +1,5 @@
-import { useConvexAuth } from "@/lib/api";
 import { Navigate, Outlet } from "react-router-dom";
+import { useConvexAuth } from "@/lib/api";
 import {
   Card,
   CardContent,

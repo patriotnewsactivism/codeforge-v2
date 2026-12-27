@@ -8,7 +8,7 @@
  * Automatically switches to Agents view when a mission starts.
  * Every agent gets its own color + icon + status indicator.
  */
-import { useMutation, useQuery } from "@/lib/api";
+
 import {
   Activity,
   Bot,
@@ -23,9 +23,10 @@ import {
   Zap,
 } from "lucide-react";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { cn } from "@/lib/utils";
+import { useMutation, useQuery } from "@/lib/api";
 import { api } from "@/lib/api.gen";
 import type { Id } from "@/lib/dataModel";
+import { cn } from "@/lib/utils";
 
 interface Props {
   projectId: Id<"projects">;

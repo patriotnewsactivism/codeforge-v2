@@ -20,9 +20,9 @@ import {
   internalMutation,
   query,
 } from "./_generated/server";
-import { DID_NOT_FINISH } from "./lib/missionReport";
 import { callAIWithFallback, getModelForRole } from "./ai";
 import { resolveByok } from "./lib/byok";
+import { DID_NOT_FINISH } from "./lib/missionReport";
 import { type AgentCapability, selectProvider } from "./providers/types";
 
 // Self-references require codegen to be typed. Cast until `npx convex codegen` runs.

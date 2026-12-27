@@ -1,7 +1,7 @@
-import { useMutation, useQuery } from "@/lib/api";
 import { Check, ChevronLeft, Copy, Link2, Settings, Users } from "lucide-react";
 import { useState } from "react";
 import { useNavigate } from "react-router-dom";
+import { useMutation, useQuery } from "@/lib/api";
 import { api } from "@/lib/api.gen";
 import type { Id } from "@/lib/dataModel";
 

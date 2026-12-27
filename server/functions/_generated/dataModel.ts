@@ -2,7 +2,9 @@
  * Local runtime: document types.
  * Documents are stored as plain JSON objects; ids are `table:sequence` strings.
  */
-export type Id<TableName extends string = string> = string & { __tableName?: TableName };
+export type Id<TableName extends string = string> = string & {
+  __tableName?: TableName;
+};
 
 export type Doc<TableName extends string = string> = {
   _id: Id<TableName>;

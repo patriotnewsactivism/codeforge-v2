@@ -34,7 +34,10 @@ function collectIds(value, found = [], depth = 0) {
 function canUseProject(store, project, userId, write) {
   if (project.ownerId === userId) return true;
   return Object.values(store.data.tables.collaborators ?? {}).some(
-    (c) => c.projectId === project._id && c.userId === userId && !(write && c.role === "viewer"),
+    c =>
+      c.projectId === project._id &&
+      c.userId === userId &&
+      !(write && c.role === "viewer"),
   );
 }
 
@@ -54,7 +57,10 @@ function canUse(store, id, userId, write, depth = 0) {
   // Child records (steps, edges, hops...) inherit from whatever they point at.
   if (depth >= 3) return false;
   return Object.entries(doc)
-    .filter(([key, v]) => key !== "_id" && typeof v === "string" && ID_PATTERN.test(v))
+    .filter(
+      ([key, v]) =>
+        key !== "_id" && typeof v === "string" && ID_PATTERN.test(v),
+    )
     .every(([, v]) => canUse(store, v, userId, write, depth + 1));
 }
 
@@ -67,6 +73,7 @@ export function authorize({ store, registry, ref, args, identity }) {
   }
   const write = fn.__kind !== "query";
   for (const id of collectIds(args)) {
-    if (!canUse(store, id, identity.subject, write)) throw new AccessError("Not found");
+    if (!canUse(store, id, identity.subject, write))
+      throw new AccessError("Not found");
   }
 }

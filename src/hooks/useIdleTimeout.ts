@@ -1,6 +1,6 @@
-import { useAuthActions } from "@/lib/api";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
+import { useAuthActions } from "@/lib/api";
 
 const IDLE_TIMEOUT_MS = 30 * 60 * 1000; // 30 minutes
 
