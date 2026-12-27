@@ -574,11 +574,6 @@ async function findBrokenImports(
 // - Stall detection: repeated tool call → skip, force complete_task
 // - MAX_TURNS = 15
 
-/**
- * Robust JSON tool-call extractor. Tries multiple strategies to parse the
- * AI response into a valid ToolCall, since models often wrap JSON in
- * markdown fences, add explanatory text, or produce slightly malformed output.
- */
 /** Models often put real line breaks and tabs inside JSON strings. */
 function escapeControlChars(text: string): string {
   let inString = false;
@@ -596,6 +591,11 @@ function escapeControlChars(text: string): string {
   return out;
 }
 
+/**
+ * Robust JSON tool-call extractor. Tries multiple strategies to parse the
+ * AI response into a valid ToolCall, since models often wrap JSON in
+ * markdown fences, add explanatory text, or produce slightly malformed output.
+ */
 function extractToolCall(rawResponse: string): ToolCall | null {
   // Strategy 0: the whole reply, once raw control characters are escaped
   try {
