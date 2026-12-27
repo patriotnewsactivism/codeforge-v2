@@ -335,11 +335,12 @@ export const MODELS: Record<string, ModelConfig> = {
   // deployment's OPENROUTER_API_KEY. Gemma 4 :free 402s (Google prepay
   // credits depleted) and the Nemotron reasoning :free models return
   // content:null at small max_tokens — not used.
+  // 2026-12-27: both previous :free ids returned 404 live; replaced.
   "or-nemotron-3-ultra-free": {
     id: "or-nemotron-3-ultra-free",
-    name: "Nemotron 3 Ultra 550B (OpenRouter Free)",
+    name: "Nemotron 3.5 Lightning (OpenRouter Free)",
     provider: "openrouter",
-    apiModel: "nvidia/nemotron-3-ultra-550b-a55b:free",
+    apiModel: "nvidia/nemotron-3.5-lightning:free",
     inputCostPer1M: 0,
     outputCostPer1M: 0,
     maxTokens: 8192,
@@ -347,9 +348,9 @@ export const MODELS: Record<string, ModelConfig> = {
   },
   "or-flint-free": {
     id: "or-flint-free",
-    name: "Flint v1.0 (OpenRouter Free)",
+    name: "Flint v1.1 (OpenRouter Free)",
     provider: "openrouter",
-    apiModel: "recursive/flint-v1.0:free",
+    apiModel: "recursive/flint-v1.1:free",
     inputCostPer1M: 0,
     outputCostPer1M: 0,
     maxTokens: 8192,
