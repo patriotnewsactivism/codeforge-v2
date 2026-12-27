@@ -75,7 +75,11 @@ export function MissionControlBar({ projectId }: MissionControlBarProps) {
   );
   // Chat builds create no tasks, so count the files their tool calls saved too.
   const savedByTools = (toolCalls ?? []).flatMap((c: any) => {
-    if (c.status !== "done" || !/^(create|edit)_file$/.test(c.tool)) return [];
+    if (
+      c.status !== "done" ||
+      !/^(create_file|edit_file|replace_in_file)$/.test(c.tool)
+    )
+      return [];
     try {
       return [String(JSON.parse(c.args).path)];
     } catch {

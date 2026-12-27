@@ -33,7 +33,9 @@ function writtenFiles(toolCalls: MissionToolCall[]) {
     }
     if (!path) continue;
     if (call.tool === "create_file") created.add(path);
-    if (call.tool === "edit_file") modified.add(path);
+    if (call.tool === "edit_file" || call.tool === "replace_in_file") {
+      modified.add(path);
+    }
     // A refused or no-op delete still finishes as "done".
     if (call.tool === "delete_file" && call.result?.startsWith("Deleted ")) {
       deleted.add(path);

@@ -46,6 +46,7 @@ import { createContext, invokeFunction } from "./runtime/context.js";
 import { AccessError, authorize } from "./runtime/guard.js";
 import { buildRegistry } from "./runtime/load.js";
 import { Store } from "./runtime/store.js";
+import { newSyntaxError } from "./runtime/syntax.js";
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
 const ROOT = path.join(HERE, "..");
@@ -89,6 +90,7 @@ loadEnvFile(path.join(ROOT, ".env"));
 const store = new Store(DATA_FILE);
 const budget = createBudget(store);
 globalThis.codeforgeAiGate = () => budget.consumeAiCall();
+globalThis.codeforgeSyntaxError = newSyntaxError;
 let registry = {};
 let httpRoutes = [];
 let loadError = null;

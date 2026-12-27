@@ -39,6 +39,7 @@ export type AgentRole =
 export type ToolName =
   | "create_file"
   | "edit_file"
+  | "replace_in_file"
   | "delete_file"
   | "read_file"
   | "list_files"
@@ -95,6 +96,7 @@ export const MCP_MANIFEST: Record<AgentRole, RolePolicy> = {
     allowedTools: [
       "create_file",
       "edit_file",
+      "replace_in_file",
       "read_file",
       "list_files",
       "search_files",
@@ -123,6 +125,7 @@ export const MCP_MANIFEST: Record<AgentRole, RolePolicy> = {
     allowedTools: [
       "read_file",
       "edit_file",
+      "replace_in_file",
       "list_files",
       "search_files",
       "send_message",
@@ -137,6 +140,7 @@ export const MCP_MANIFEST: Record<AgentRole, RolePolicy> = {
     allowedTools: [
       "create_file",
       "edit_file",
+      "replace_in_file",
       "read_file",
       "list_files",
       "send_message",
@@ -498,6 +502,7 @@ export const checkToolCall = action({
       if (
         dangerousPath &&
         (tool === "edit_file" ||
+          tool === "replace_in_file" ||
           tool === "create_file" ||
           tool === "delete_file")
       ) {

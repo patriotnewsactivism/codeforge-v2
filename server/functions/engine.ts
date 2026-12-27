@@ -14,6 +14,7 @@ import type { Id } from "./_generated/dataModel";
 import { action, mutation, query } from "./_generated/server";
 import { selectRoleForCategory } from "./agentRoles";
 import { callAIWithFallback, getModelForRole } from "./ai";
+import { applyReplacement, parseBlockCall } from "./lib/agentReply";
 import { resolveByok } from "./lib/byok";
 import { buildMissionSummary, UNFINISHED_MARK } from "./lib/missionReport";
 import { destructiveEdit } from "./lib/safeEdit";
@@ -24,6 +25,7 @@ import { MCP_MANIFEST } from "./sentry";
 export type ToolName =
   | "create_file"
   | "edit_file"
+  | "replace_in_file"
   | "delete_file"
   | "read_file"
   | "list_files"
@@ -159,6 +161,21 @@ const LANG_MAP: Record<string, string> = {
   yaml: "yaml",
 };
 
+function checkSave(path: string, before: string, after: string): void {
+  const gutted = before ? destructiveEdit(before, after) : null;
+  if (gutted) throw new Error(gutted);
+  const broken = (globalThis as any).codeforgeSyntaxError?.(
+    path,
+    before,
+    after,
+  );
+  if (broken) {
+    throw new Error(
+      `Edit refused: it introduces a syntax error at ${broken}. Fix it and send the edit again.`,
+    );
+  }
+}
+
 async function executeTool(
   ctx: any,
   projectId: Id<"projects">,
@@ -170,6 +187,7 @@ async function executeTool(
   spawnCount: { value: number },
   model: string,
   planLimits?: PlanLimits,
+  goal?: string,
 ): Promise<ToolResult> {
   const toolCallId = await ctx.runMutation(api.engine.createToolCall, {
     projectId,
@@ -242,14 +260,14 @@ async function executeTool(
           path,
         });
         if (existing) {
-          const refused = destructiveEdit(existing.content ?? "", content);
-          if (refused) throw new Error(refused);
+          checkSave(path, existing.content ?? "", content);
           await ctx.runMutation(api.files.update, {
             fileId: existing._id,
             content,
           });
           output = `Updated ${path} (${content.length} chars)`;
         } else {
+          checkSave(path, "", content);
           const parts = path.split("/");
           await ctx.runMutation(api.files.create, {
             projectId,
@@ -275,13 +293,34 @@ async function executeTool(
           path,
         });
         if (!existing) throw new Error(`File not found: ${path}`);
-        const refused = destructiveEdit(existing.content ?? "", content);
-        if (refused) throw new Error(refused);
+        checkSave(path, existing.content ?? "", content);
         await ctx.runMutation(api.files.update, {
           fileId: existing._id,
           content,
         });
         output = `Edited ${path} (${content.length} chars)`;
+        break;
+      }
+
+      case "replace_in_file": {
+        const { path, find, replace } = call.args as {
+          path: string;
+          find: string;
+          replace: string;
+        };
+        const existing = await ctx.runQuery(api.files.getByPath, {
+          projectId,
+          path,
+        });
+        if (!existing) throw new Error(`File not found: ${path}`);
+        const before = existing.content ?? "";
+        const after = applyReplacement(before, find, replace ?? "");
+        checkSave(path, before, after);
+        await ctx.runMutation(api.files.update, {
+          fileId: existing._id,
+          content: after,
+        });
+        output = `Edited ${path}`;
         break;
       }
 
@@ -311,13 +350,31 @@ async function executeTool(
       }
 
       case "read_file": {
-        const { path } = call.args as { path: string };
-        const file = await ctx.runQuery(api.files.getByPath, {
-          projectId,
-          path,
-        });
-        if (!file) throw new Error(`File not found: ${path}`);
-        output = file.content;
+        const { path, paths, from_line } = call.args as {
+          path?: string;
+          paths?: string[];
+          from_line?: number;
+        };
+        const wanted = (paths?.length ? paths : [path ?? ""]).slice(0, 8);
+        const share = Math.floor(MAX_READ_CHARS / wanted.length) - 200;
+        const parts: string[] = [];
+        for (const name of wanted) {
+          const file = await ctx.runQuery(api.files.getByPath, {
+            projectId,
+            path: name,
+          });
+          if (!file) throw new Error(`File not found: ${name}`);
+          const lines = (file.content ?? "").split("\n");
+          const first = Math.max(1, Number(from_line) || 1);
+          let text = lines.slice(first - 1).join("\n");
+          if (text.length > share) {
+            text = text.slice(0, share);
+            const next = first + text.split("\n").length - 1;
+            text += `\n[cut: ${name} has ${lines.length} lines. Read again with "from_line": ${next}]`;
+          }
+          parts.push(wanted.length > 1 ? `--- ${name} ---\n${text}` : text);
+        }
+        output = parts.join("\n\n");
         break;
       }
 
@@ -406,7 +463,7 @@ async function executeTool(
           missionId,
           role,
           role,
-          task,
+          goal ? `${task}\n\nOverall goal: ${goal}` : task,
           spawnDepth + 1,
           spawnCount,
           childModel,
@@ -604,6 +661,8 @@ function escapeControlChars(text: string): string {
  * markdown fences, add explanatory text, or produce slightly malformed output.
  */
 function extractToolCall(rawResponse: string): ToolCall | null {
+  const block = parseBlockCall(rawResponse);
+  if (block) return block as ToolCall;
   // Strategy 0: the whole reply, once raw control characters are escaped
   try {
     const parsed = JSON.parse(escapeControlChars(rawResponse.trim()));
@@ -670,7 +729,12 @@ function extractToolCall(rawResponse: string): ToolCall | null {
   return null;
 }
 
-const WRITE_TOOLS = new Set(["create_file", "edit_file", "delete_file"]);
+const WRITE_TOOLS = new Set([
+  "create_file",
+  "edit_file",
+  "replace_in_file",
+  "delete_file",
+]);
 const MAX_PATH_CHARS = 12_000;
 const MAX_READ_CHARS = 16_000;
 const MAX_HISTORY_CHARS = 48_000;
@@ -698,9 +762,15 @@ function toolList(role: string, lines: string): string {
   const allowed: string[] | undefined =
     MCP_MANIFEST[role as keyof typeof MCP_MANIFEST]?.allowedTools;
   if (!allowed) return lines;
+  let keep = false;
   return lines
     .split("\n")
-    .filter(l => allowed.includes(l.slice(2, l.indexOf(":"))))
+    .filter(l => {
+      // A "- name:" line starts a tool; the lines under it belong to it.
+      const name = l.match(/^- (\w+):/)?.[1];
+      if (name) keep = allowed.includes(name);
+      return keep;
+    })
     .join("\n");
 }
 
@@ -773,15 +843,26 @@ Your task: ${task}
 Current project files:
 ${fileContext}
 
-You MUST respond with a JSON object containing ONE tool call to make progress. No explanations outside the JSON.
+Reply with ONE tool call to make progress: a JSON object, followed by a block for tools that take file text. No explanations.
 
 Available tools:
 ${toolList(
   role,
-  `- create_file: { "tool": "create_file", "args": { "path": "src/foo.ts", "content": "..." } }
-- edit_file:   { "tool": "edit_file",   "args": { "path": "src/foo.ts", "content": "..." } }
+  `- replace_in_file: change part of a file. PREFER THIS for existing files. Reply with the header line, then the block:
+{"tool":"replace_in_file","args":{"path":"src/foo.ts"}}
+<<<<<<< FIND
+exact lines copied from the file
+=======
+the new lines
+>>>>>>> REPLACE
+- create_file: a new file. Header line, then the whole file:
+{"tool":"create_file","args":{"path":"src/foo.ts"}}
+<<<<<<< CONTENT
+file text, not escaped
+>>>>>>> END
+- edit_file: rewrite a whole file, same block form as create_file.
 - delete_file: { "tool": "delete_file", "args": { "path": "src/foo.ts" } }
-- read_file:   { "tool": "read_file",   "args": { "path": "src/foo.ts" } }
+- read_file:   { "tool": "read_file",   "args": { "paths": ["src/a.ts", "src/b.ts"] } }  (up to 8; add "from_line" to continue a long file)
 - list_files:  { "tool": "list_files",  "args": {} }
 - search_files:{ "tool": "search_files","args": { "query": "search term" } }
 - get_context: { "tool": "get_context", "args": { "query": "search term" } }
@@ -794,8 +875,8 @@ ${toolList(
 )}
 
 Rules:
-1. Always output ONLY valid JSON. Nothing else.
-2. Write COMPLETE file content — never truncate with "// ...rest".
+1. Output only the tool call. Never put file text inside the JSON.
+2. When sending a whole file, send all of it — never truncate with "// ...rest".
 3. When done with all changes, call complete_task.
 4. You already have file contents above — start writing code immediately unless you need to read a specific large file.
 5. Spawn specialist agents for distinct sub-tasks.
@@ -804,7 +885,7 @@ Rules:
 
   const conversationHistory: { role: "user" | "assistant"; content: string }[] =
     [];
-  const MAX_TURNS = 15;
+  const MAX_TURNS = 25;
   let fileWriteCount = 0;
   let turnsWithoutWrite = 0;
   let lastToolCallKey = "";
@@ -1011,7 +1092,7 @@ Rules:
           changeAsked = true;
           lastToolCallKey = "";
           const how = toolList(role, "- edit_file:")
-            ? "make it now with edit_file or create_file"
+            ? "make it now with replace_in_file or create_file"
             : 'you cannot edit files yourself: call spawn_agent with role "coder" and state the file, the problem and the exact change';
           conversationHistory.push({
             role: "assistant",
@@ -1076,16 +1157,14 @@ Rules:
       spawnCount,
       model,
       planLimits,
+      task,
     );
 
     // Track progress — only count as a real write if the tool call actually
     // succeeded. A Sentry-blocked or errored edit_file/create_file call must
     // NOT count as progress, or the stall-detector (and callers checking
     // fileWriteCount) will believe work happened when nothing was written.
-    if (
-      (toolCall.tool === "create_file" || toolCall.tool === "edit_file") &&
-      result.success
-    ) {
+    if (WRITE_TOOLS.has(toolCall.tool) && result.success) {
       fileWriteCount++;
       turnsWithoutWrite = 0;
       unreadPending = false;
@@ -1213,7 +1292,7 @@ export const runMission = action({
       });
       const fileSet = new Set<string>();
       for (const tc of toolCalls) {
-        if (tc.tool === "create_file" || tc.tool === "edit_file") {
+        if (WRITE_TOOLS.has(tc.tool)) {
           try {
             const parsed = JSON.parse(tc.args);
             if (parsed.path) fileSet.add(parsed.path);
@@ -1379,10 +1458,7 @@ export const executeWorkItem = action({
         // counted the call just from its tool name regardless of status,
         // which let blocked edits still trigger a code review and let a
         // work item close as "done" on changes that never happened.
-        if (
-          (call.tool === "edit_file" || call.tool === "create_file") &&
-          call.status !== "error"
-        ) {
+        if (WRITE_TOOLS.has(call.tool) && call.status !== "error") {
           try {
             const parsedArgs = JSON.parse(call.args);
             if (parsedArgs.path) filesChanged.add(parsedArgs.path);
