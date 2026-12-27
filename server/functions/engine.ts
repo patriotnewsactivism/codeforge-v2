@@ -100,15 +100,16 @@ export const listToolCalls = query({
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    let calls = await ctx.db
+    const byProject = ctx.db
       .query("toolCalls")
       .withIndex("by_project", q => q.eq("projectId", args.projectId))
-      .order("asc")
-      .take(args.limit ?? 200);
-    if (args.missionId) {
-      calls = calls.filter(c => c.missionId === args.missionId);
-    }
-    return calls;
+      .order("asc");
+    if (!args.missionId) return await byProject.take(args.limit ?? 200);
+    // Filter before limiting, or a long history hides the newest mission.
+    const calls = (await byProject.collect()).filter(
+      c => c.missionId === args.missionId,
+    );
+    return args.limit ? calls.slice(-args.limit) : calls;
   },
 });
 
@@ -979,10 +980,13 @@ export const runMission = action({
     prompt: v.string(),
     model: v.optional(v.string()),
     role: v.optional(v.string()),
+    missionId: v.optional(v.string()),
   },
   returns: v.string(),
   handler: async (ctx, args): Promise<string> => {
-    const missionId = `mission_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
+    const missionId =
+      args.missionId ??
+      `mission_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
     const agentRole = args.role ?? "orchestrator";
     const model = args.model ?? (await getModelForRole(ctx, agentRole));
     const spawnCount = { value: 0 };

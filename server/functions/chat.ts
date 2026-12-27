@@ -9,6 +9,7 @@ import {
   MODELS,
 } from "./ai";
 import { resolveByok } from "./lib/byok";
+import { buildMissionSummary } from "./lib/missionReport";
 
 // ─── Session Management ──────────────────────────────────────────────────────
 
@@ -460,45 +461,27 @@ export const sendMessage = action({
         .trim();
 
       // Fire off the agent engine
+      const missionId = `mission_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`;
       const result: string = await ctx.runAction(api.engine.runMission, {
         projectId: args.projectId,
         prompt: cleanPrompt,
         model: args.model,
+        missionId,
       });
 
-      // Build a structured summary
+      // Report only what this mission actually saved
       const toolCalls = await ctx.runQuery(api.engine.listToolCalls, {
         projectId: args.projectId,
-        limit: 50,
+        missionId,
       });
-      const recentCalls = (toolCalls ?? []).slice(-30);
-      const filesCreated = new Set<string>();
-      const filesEdited = new Set<string>();
-      const filesDeleted = new Set<string>();
-      for (const tc of recentCalls) {
-        try {
-          const parsedArgs = JSON.parse(tc.args);
-          if (tc.tool === "create_file" && parsedArgs.path)
-            filesCreated.add(parsedArgs.path);
-          if (tc.tool === "edit_file" && parsedArgs.path)
-            filesEdited.add(parsedArgs.path);
-          if (tc.tool === "delete_file" && parsedArgs.path)
-            filesDeleted.add(parsedArgs.path);
-        } catch {
-          /* ignore parse errors */
-        }
-      }
-
-      let summary = `✅ **Mission complete!**\n\n${result}`;
-      if (filesCreated.size > 0) {
-        summary += `\n\n**Files created:** ${[...filesCreated].map(f => `\`${f}\``).join(", ")}`;
-      }
-      if (filesEdited.size > 0) {
-        summary += `\n\n**Files modified:** ${[...filesEdited].map(f => `\`${f}\``).join(", ")}`;
-      }
-      if (filesDeleted.size > 0) {
-        summary += `\n\n**Files deleted:** ${[...filesDeleted].map(f => `\`${f}\``).join(", ")}`;
-      }
+      const projectFiles = await ctx.runQuery(api.files.listByProject, {
+        projectId: args.projectId,
+      });
+      const summary = buildMissionSummary({
+        result,
+        toolCalls: toolCalls ?? [],
+        projectPaths: (projectFiles ?? []).map((f: any) => f.path),
+      });
 
       await ctx.runMutation(api.chat.addMessage, {
         sessionId: args.sessionId,

@@ -235,6 +235,7 @@ export const executeSpawnPlan = internalAction({
               projectId: args.projectId,
               prompt: task,
               role: agentRole,
+              missionId: args.missionId,
             })
             .catch(err => {
               console.error(
