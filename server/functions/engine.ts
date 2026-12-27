@@ -16,6 +16,7 @@ import { selectRoleForCategory } from "./agentRoles";
 import { callAIWithFallback, getModelForRole } from "./ai";
 import { resolveByok } from "./lib/byok";
 import { buildMissionSummary, UNFINISHED_MARK } from "./lib/missionReport";
+import { destructiveEdit } from "./lib/safeEdit";
 import { MCP_MANIFEST } from "./sentry";
 
 // ─── TOOL CALL SCHEMA ──────────────────────────────────────────────────────
@@ -241,6 +242,8 @@ async function executeTool(
           path,
         });
         if (existing) {
+          const refused = destructiveEdit(existing.content ?? "", content);
+          if (refused) throw new Error(refused);
           await ctx.runMutation(api.files.update, {
             fileId: existing._id,
             content,
@@ -272,6 +275,8 @@ async function executeTool(
           path,
         });
         if (!existing) throw new Error(`File not found: ${path}`);
+        const refused = destructiveEdit(existing.content ?? "", content);
+        if (refused) throw new Error(refused);
         await ctx.runMutation(api.files.update, {
           fileId: existing._id,
           content,
