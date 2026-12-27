@@ -22,11 +22,10 @@ import { callAIWithFallback, getModelForRole } from "./ai";
 
 declare const process: { env: Record<string, string | undefined> };
 
-const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
-
-function ghHeaders(token?: string) {
+// Only ever the signed-in user's own token, never one held by the server.
+function ghHeaders(token: string) {
   return {
-    Authorization: `Bearer ${token ?? GITHUB_TOKEN}`,
+    Authorization: `Bearer ${token}`,
     Accept: "application/vnd.github+json",
     "Content-Type": "application/json",
     "User-Agent": "CodeForge-GitOps",
@@ -244,15 +243,16 @@ export const pollPRStatus = action({
     readyForDeploy: v.boolean(),
   }),
   handler: async (ctx, args) => {
-    if (!GITHUB_TOKEN) {
+    const token = (await ctx.runQuery(api.github.getTokenInternal, {}))?.token;
+    if (!token) {
       return {
         ciStatus: "unknown" as const,
-        checkSummary: "GITHUB_TOKEN not configured",
+        checkSummary: "Connect GitHub in Settings first",
         readyForDeploy: false,
       };
     }
 
-    const headers = ghHeaders();
+    const headers = ghHeaders(token);
 
     try {
       // Fetch check runs for the commit
@@ -373,8 +373,9 @@ export const approveDeploy = action({
       );
     }
 
-    if (!GITHUB_TOKEN) {
-      return { success: false, error: "GITHUB_TOKEN not configured" };
+    const token = (await ctx.runQuery(api.github.getTokenInternal, {}))?.token;
+    if (!token) {
+      return { success: false, error: "Connect GitHub in Settings first" };
     }
 
     try {
@@ -383,7 +384,7 @@ export const approveDeploy = action({
         `https://api.github.com/repos/${args.repoFullName}/pulls/${args.prNumber}/merge`,
         {
           method: "PUT",
-          headers: ghHeaders(),
+          headers: ghHeaders(token),
           body: JSON.stringify({
             commit_title: `[CodeForge Deploy] ${deployment.commitMessage}`,
             commit_message: `Approved by human gate. Deployment certificate: ${deployment.deploymentCertificate ? "✅ signed" : "⚠️ unsigned"}`,

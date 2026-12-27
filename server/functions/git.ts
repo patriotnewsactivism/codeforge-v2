@@ -10,7 +10,6 @@ import {
 
 declare const process: { env: Record<string, string | undefined> };
 
-const GITHUB_TOKEN = process.env.GITHUB_TOKEN;
 
 // ─── TYPES ───────────────────────────────────────────────────────────────────
 
@@ -163,10 +162,9 @@ export const pushToGitHub = action({
     error: v.optional(v.string()),
   }),
   handler: async (ctx, args) => {
-    // Use the signed-in user's own GitHub token (OAuth or saved PAT), falling
-    // back to the platform token only if they haven't linked their account.
+    // Only ever the signed-in user's own GitHub token (OAuth or saved PAT).
     const userToken = await ctx.runQuery(api.github.getTokenInternal, {});
-    const token = userToken?.token ?? GITHUB_TOKEN;
+    const token = userToken?.token;
     if (!token) {
       return {
         success: false,
@@ -346,25 +344,15 @@ export const importFromGitHub = action({
     error: v.optional(v.string()),
   }),
   handler: async (ctx, args) => {
-    // Prefer the signed-in user's own GitHub token — captured when they
-    // connect GitHub via OAuth, or a PAT they saved in settings. Fall back
-    // to the platform-wide GITHUB_TOKEN only when the user hasn't linked one.
-    const userToken = await ctx.runQuery(api.github.getTokenInternal, {});
-    const token = userToken?.token ?? GITHUB_TOKEN;
-    if (!token) {
-      return {
-        success: false,
-        filesImported: 0,
-        error:
-          "Connect your GitHub account to import repositories — " +
-          'click "Continue with GitHub" to link it.',
-      };
+    // Public repos need no token. A private one needs the user's own.
+    if (!/^[\w-][\w.-]*\/[\w-][\w.-]*$/.test(args.repoFullName)) {
+      return { success: false, filesImported: 0, error: "Use the form owner/repo" };
     }
-
-    const ghHeaders = {
-      Authorization: `Bearer ${token}`,
+    const token = (await ctx.runQuery(api.github.getTokenInternal, {}))?.token;
+    const ghHeaders: Record<string, string> = {
       Accept: "application/vnd.github+json",
       "User-Agent": "CodeForge-Agent",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
     };
 
     try {
@@ -372,7 +360,7 @@ export const importFromGitHub = action({
 
       // Get default branch if not specified
       let branch = args.branch;
-      if (!branch) {
+      if (!branch && token) {
         const repoRes = await fetch(apiBase, { headers: ghHeaders });
         const repoData = (await repoRes.json()) as { default_branch: string };
         branch = repoData.default_branch ?? "main";
@@ -381,9 +369,10 @@ export const importFromGitHub = action({
       // Get tree recursively
       let treeRes: Response | undefined;
       let treeData: any = null;
-      let useZipFallback = false;
+      // Without a token the API allows too few calls, so take the archive.
+      let useZipFallback = !token;
 
-      try {
+      if (token) try {
         treeRes = await fetch(`${apiBase}/git/trees/${branch}?recursive=1`, {
           headers: ghHeaders,
         });
@@ -404,7 +393,7 @@ export const importFromGitHub = action({
 
       if (useZipFallback) {
         // Emit a thought to let user know we are falling back to ZIP
-        try {
+        if (token) try {
           await ctx.runMutation(api.agentThoughts.emit, {
             projectId: args.projectId,
             agentId: "repo-import",
@@ -415,16 +404,22 @@ export const importFromGitHub = action({
           });
         } catch (_) {}
 
-        const zipUrl = `https://github.com/${args.repoFullName}/archive/refs/heads/${branch}.zip`;
+        const ref = branch ? `refs/heads/${branch}` : "HEAD";
+        const zipUrl = `https://github.com/${args.repoFullName}/archive/${ref}.zip`;
         const zipRes = await fetch(zipUrl, {
           headers: { ...ghHeaders, Accept: "*/*" },
         });
         if (!zipRes.ok) {
           throw new Error(
-            `Failed to download repository ZIP archive: ${zipRes.statusText} (${zipRes.status})`,
+            zipRes.status === 404 && !token
+              ? "Repository not found. If it is private, connect GitHub in Settings."
+              : `Failed to download repository ZIP archive: ${zipRes.statusText} (${zipRes.status})`,
           );
         }
         const arrayBuffer = await zipRes.arrayBuffer();
+        if (arrayBuffer.byteLength > 100_000_000) {
+          throw new Error("This repository is over 100 MB, too large to import.");
+        }
         const zip = await JSZip.loadAsync(arrayBuffer);
 
         const entries = Object.entries(zip.files)

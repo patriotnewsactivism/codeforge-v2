@@ -11,8 +11,14 @@ async function getRun(baseUrl, token, runId) {
   return res.payload.result;
 }
 
+// A stand-in key and model, so no test depends on the machine or the network.
+const FAKE_KEYS = {
+  OPENROUTER_API_KEY: "test",
+  NODE_OPTIONS: `--import ${new URL("./fake-ai.mjs", import.meta.url).href}`,
+};
+
 test("relay registry seeds and reports reachability (workers routable, judges blocked)", async () => {
-  const { baseUrl, stop } = await startServer();
+  const { baseUrl, stop } = await startServer(FAKE_KEYS);
   try {
     const { token } = await signUp(baseUrl, "relay-models@example.com");
     const res = await api(baseUrl, "POST", "/api/query", {
@@ -95,7 +101,7 @@ test("relay run needing web-search ends with no model can answer this", async ()
 });
 
 test("relay stopRun stops a run; approval mutations reject non-waiting runs; runs are private", async () => {
-  const { baseUrl, stop } = await startServer();
+  const { baseUrl, stop } = await startServer(FAKE_KEYS);
   try {
     const { token } = await signUp(baseUrl, "relay-owner@example.com");
     const { token: otherToken } = await signUp(baseUrl, "relay-other@example.com");
@@ -132,7 +138,7 @@ test("relay stopRun stops a run; approval mutations reject non-waiting runs; run
       token: otherToken,
       body: { path: "relay.getRun", args: { runId } },
     });
-    assert.equal(stolen.status, 400);
+    assert.equal(stolen.status, 403); // refused at the access boundary
     assert.match(stolen.payload.error, /not found/i);
   } finally {
     await stop();

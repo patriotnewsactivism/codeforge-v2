@@ -1,7 +1,12 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { api } from "./_generated/api";
-import { action, mutation, query } from "./_generated/server";
+import {
+  action,
+  internalQuery,
+  mutation,
+  query,
+} from "./_generated/server";
 import { decodeBase64, encodeBase64, selectImportFiles } from "./lib/importSelect";
 
 // GitHub API helper
@@ -199,7 +204,7 @@ export const listRepos = action({
 });
 
 // Internal query to get token (used by actions)
-export const getTokenInternal = query({
+export const getTokenInternal = internalQuery({
   args: {},
   returns: v.union(v.object({ token: v.string() }), v.null()),
   handler: async ctx => {

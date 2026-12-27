@@ -27,6 +27,7 @@ export function MissionControlBar({ projectId }: MissionControlBarProps) {
   const navigate = useNavigate();
 
   const tasks = useQuery(api.tasks.listTasks, { projectId });
+  const toolCalls = useQuery(api.engine.listToolCalls, { projectId });
   const thoughts = useQuery(api.agentThoughts.listRecent, {
     projectId,
     limit: 200,
@@ -70,7 +71,16 @@ export function MissionControlBar({ projectId }: MissionControlBarProps) {
   const allFilesChanged = doneTasks.flatMap((t: any) =>
     Array.isArray(t.filesChanged) ? t.filesChanged : [],
   );
-  const uniqueFilesChanged = new Set(allFilesChanged).size;
+  // Chat builds create no tasks, so count the files their tool calls saved too.
+  const savedByTools = (toolCalls ?? []).flatMap((c: any) => {
+    if (c.status !== "done" || !/^(create|edit)_file$/.test(c.tool)) return [];
+    try {
+      return [String(JSON.parse(c.args).path)];
+    } catch {
+      return [];
+    }
+  });
+  const uniqueFilesChanged = new Set([...allFilesChanged, ...savedByTools]).size;
 
   // Tasks done + success rate
   const totalFinished = tasks.filter(

@@ -22,7 +22,7 @@ test("import keeps non-ASCII text, takes source before tool files, and says what
   for (let i = 0; i < 510; i++) put(`.local/skills/s${i}/SKILL.md`, "skill");
   for (let i = 0; i < 500; i++) put(`docs/d${String(i).padStart(3, "0")}.md`, "doc");
 
-  const { baseUrl, stop } = await startServer({ NODE_OPTIONS: FAKE, FAKE_REPO_DIR: dir, GITHUB_TOKEN: "test" });
+  const { baseUrl, stop } = await startServer({ NODE_OPTIONS: FAKE, FAKE_REPO_DIR: dir, GITHUB_TOKEN: "server-token" });
   const run = (token, kind, ref, args) =>
     api(baseUrl, "POST", `/api/${kind}`, { token, body: { path: ref, args } });
   try {
@@ -40,5 +40,38 @@ test("import keeps non-ASCII text, takes source before tool files, and says what
   } finally {
     await stop();
     fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a public repo imports with no GitHub account, without the server's token", async () => {
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), "repo-"));
+  fs.writeFileSync(path.join(dir, "index.html"), TITLE);
+  const { baseUrl, stop } = await startServer({ NODE_OPTIONS: FAKE, FAKE_REPO_DIR: dir, GITHUB_TOKEN: "server-token" });
+  const run = (token, kind, ref, args) =>
+    api(baseUrl, "POST", `/api/${kind}`, { token, body: { path: ref, args } });
+  try {
+    const { token } = await signUp(baseUrl, "p@x.com");
+    const projectId = (await run(token, "mutation", "projects.create", { name: "p" })).payload.result;
+    const res = await run(token, "action", "git.importFromGitHub", { projectId, repoFullName: "o/r" });
+    assert.equal(res.payload.result.success, true, JSON.stringify(res.payload));
+    const files = (await run(token, "query", "files.listByProject", { projectId })).payload.result;
+    assert.equal(files.find((f) => f.path === "index.html").content, TITLE);
+    const push = await run(token, "action", "git.pushToGitHub", { projectId, repoFullName: "o/r", message: "x" });
+    assert.notEqual(push.payload.result?.success, true);
+    const lookup = await run(token, "query", "github.getTokenInternal", {});
+    assert.notEqual(lookup.status, 200);
+  } finally {
+    await stop();
+    fs.rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("the error webhook is closed when no secret is configured", async () => {
+  const { baseUrl, stop } = await startServer({ INGEST_SECRET: "" });
+  try {
+    const res = await fetch(`${baseUrl}/http/api/error-ingest?projectId=projects:1&autoFix=true`, { method: "POST", body: "{}" });
+    assert.equal(res.status, 401);
+  } finally {
+    await stop();
   }
 });

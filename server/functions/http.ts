@@ -589,17 +589,12 @@ http.route({
       const autoFix = url.searchParams.get("autoFix") !== "false";
 
       const ingestSecret = process.env.INGEST_SECRET;
-      if (ingestSecret) {
-        const authHeader = req.headers.get("Authorization");
-        if (authHeader !== `Bearer ${ingestSecret}`) {
-          return new Response(
-            JSON.stringify({ error: "Unauthorized webhook" }),
-            {
-              status: 401,
-              headers: { "Content-Type": "application/json" },
-            },
-          );
-        }
+      // Closed by default: this route can start a code fix.
+      if (
+        !ingestSecret ||
+        req.headers.get("Authorization") !== `Bearer ${ingestSecret}`
+      ) {
+        return unauthorized();
       }
 
       if (!projectId) {

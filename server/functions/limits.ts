@@ -168,10 +168,17 @@ export const getMyLimits = query({
 
     const user = await ctx.db.get(userId);
     if (user?.email && FOUNDER_EMAILS.has(user.email)) {
+      // No limits apply, but today's activity is still shown.
+      const usage = await ctx.db
+        .query("userUsage")
+        .withIndex("by_user_date", q =>
+          q.eq("userId", String(userId)).eq("date", todayKey()),
+        )
+        .first();
       return {
         plan: "founder" as PlanKey,
         limits: PLAN_LIMITS.founder,
-        usage: null,
+        usage: usage ?? null,
         spend: null,
       };
     }

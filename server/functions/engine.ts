@@ -16,6 +16,7 @@ import { selectRoleForCategory } from "./agentRoles";
 import { callAIWithFallback, getModelForRole } from "./ai";
 import { buildMissionSummary, UNFINISHED_MARK } from "./lib/missionReport";
 import { resolveByok } from "./lib/byok";
+import { MCP_MANIFEST } from "./sentry";
 
 // ─── TOOL CALL SCHEMA ──────────────────────────────────────────────────────
 
@@ -101,16 +102,17 @@ export const listToolCalls = query({
     limit: v.optional(v.number()),
   },
   handler: async (ctx, args) => {
-    const byProject = ctx.db
+    const all = await ctx.db
       .query("toolCalls")
       .withIndex("by_project", q => q.eq("projectId", args.projectId))
-      .order("asc");
-    if (!args.missionId) return await byProject.take(args.limit ?? 200);
+      .order("asc")
+      .collect();
     // Filter before limiting, or a long history hides the newest mission.
-    const calls = (await byProject.collect()).filter(
-      c => c.missionId === args.missionId,
-    );
-    return args.limit ? calls.slice(-args.limit) : calls;
+    if (args.missionId) {
+      const calls = all.filter(c => c.missionId === args.missionId);
+      return args.limit ? calls.slice(-args.limit) : calls;
+    }
+    return all.slice(-(args.limit ?? 200));
   },
 });
 
@@ -663,6 +665,34 @@ function extractToolCall(rawResponse: string): ToolCall | null {
   return null;
 }
 
+const MAX_PATH_CHARS = 12_000;
+const MAX_READ_CHARS = 16_000;
+const MAX_HISTORY_CHARS = 48_000;
+const READ_TOOLS = new Set(["read_file", "list_files", "search_files", "get_context"]);
+
+/** The newest turns that fit; the latest exchange is always kept. */
+function recentHistory<T extends { content: string }>(history: T[]): T[] {
+  let size = 0;
+  let start = history.length;
+  while (start > 0 && history.length - start < 12) {
+    size += history[start - 1]!.content.length;
+    if (size > MAX_HISTORY_CHARS && history.length - start >= 2) break;
+    start--;
+  }
+  return history.slice(start);
+}
+
+/** Lists only the tools this role may call. */
+function toolList(role: string, lines: string): string {
+  const allowed: string[] | undefined =
+    MCP_MANIFEST[role as keyof typeof MCP_MANIFEST]?.allowedTools;
+  if (!allowed) return lines;
+  return lines
+    .split("\n")
+    .filter(l => allowed.includes(l.slice(2, l.indexOf(":"))))
+    .join("\n");
+}
+
 async function runAgentLoop(
   ctx: any,
   projectId: Id<"projects">,
@@ -699,13 +729,12 @@ async function runAgentLoop(
       })
       .join("\n\n");
   } else {
-    // Large project: paths + first 200 chars of each file
-    fileContext = codeFiles
-      .map((f: any) => {
-        const preview = (f.content ?? "").slice(0, 200);
-        return `--- ${f.path} ---\n${preview}${(f.content ?? "").length > 200 ? "\n// ..." : ""}`;
-      })
-      .join("\n\n");
+    // Large project: paths only, so the prompt fits a free model.
+    const paths = codeFiles.map((f: any) => f.path).join("\n");
+    fileContext =
+      paths.length <= MAX_PATH_CHARS
+        ? paths
+        : `${paths.slice(0, MAX_PATH_CHARS)}\n... (use list_files or search_files for the rest)`;
   }
 
   const role = agentName.toLowerCase();
@@ -736,7 +765,7 @@ ${fileContext}
 You MUST respond with a JSON object containing ONE tool call to make progress. No explanations outside the JSON.
 
 Available tools:
-- create_file: { "tool": "create_file", "args": { "path": "src/foo.ts", "content": "..." } }
+${toolList(role, `- create_file: { "tool": "create_file", "args": { "path": "src/foo.ts", "content": "..." } }
 - edit_file:   { "tool": "edit_file",   "args": { "path": "src/foo.ts", "content": "..." } }
 - delete_file: { "tool": "delete_file", "args": { "path": "src/foo.ts" } }
 - read_file:   { "tool": "read_file",   "args": { "path": "src/foo.ts" } }
@@ -748,7 +777,7 @@ Available tools:
 - spawn_epic:  { "tool": "spawn_epic",  "args": { "goal": "epic goal", "plan": "{"shards": [...]}" } }
 - send_message:{ "tool": "send_message","args": { "to": "orchestrator", "message": "done with X" } }
 - deploy_project:{ "tool": "deploy_project", "args": {} }
-- complete_task:{"tool": "complete_task","args": { "summary": "What I accomplished" } }
+- complete_task:{"tool": "complete_task","args": { "summary": "What I accomplished" } }`)}
 
 Rules:
 1. Always output ONLY valid JSON. Nothing else.
@@ -756,7 +785,8 @@ Rules:
 3. When done with all changes, call complete_task.
 4. You already have file contents above — start writing code immediately unless you need to read a specific large file.
 5. Spawn specialist agents for distinct sub-tasks.
-6. For multi-file changes, create/edit files one at a time.`;
+6. For multi-file changes, create/edit files one at a time.
+7. You cannot run commands, installs, type checks or builds. Never say you ran one.`;
 
   const conversationHistory: { role: "user" | "assistant"; content: string }[] =
     [];
@@ -764,6 +794,7 @@ Rules:
   let fileWriteCount = 0;
   let turnsWithoutWrite = 0;
   let lastToolCallKey = "";
+  let repeats = 0;
   let consecutiveParseFailures = 0;
   let unreadPending = false; // a reply was dropped and nothing saved since
   let resendAsked = false;
@@ -784,7 +815,7 @@ Rules:
     }[] = [
       { role: "system", content: SYSTEM_PROMPT },
       // Keep last 6 turns (12 messages) for context — doubled from previous 3
-      ...conversationHistory.slice(-12),
+      ...recentHistory(conversationHistory),
       { role: "user", content: turnMsg },
     ];
 
@@ -906,7 +937,21 @@ Rules:
 
     // Stall detection: same tool + same args twice in a row → force complete
     const toolKey = `${toolCall.tool}:${JSON.stringify(toolCall.args)}`;
-    if (toolKey === lastToolCallKey) {
+    repeats = toolKey === lastToolCallKey ? repeats + 1 : 0;
+    // One repeat gets a nudge; a second one ends the agent.
+    if (repeats === 1 && toolCall.tool !== "complete_task") {
+      conversationHistory.push({
+        role: "assistant",
+        content: JSON.stringify(toolCall),
+      });
+      conversationHistory.push({
+        role: "user",
+        content:
+          "You already made that exact call and have its result above. Do something different, or call complete_task.",
+      });
+      continue;
+    }
+    if (repeats >= 2) {
       await ctx.runMutation(api.agentThoughts.emit, {
         projectId,
         agentId,
@@ -1015,7 +1060,7 @@ Rules:
     conversationHistory.push({
       role: "user",
       content: result.success
-        ? `Tool result: ${result.output.slice(0, 1200)}`
+        ? `Tool result: ${result.output.slice(0, READ_TOOLS.has(toolCall.tool) ? MAX_READ_CHARS : 1200)}`
         : result.error?.startsWith("Sentry blocked")
           ? `${result.error}. Your role cannot edit files directly — use ` +
             `the \`spawn_agent\` tool to delegate this file change to a ` +

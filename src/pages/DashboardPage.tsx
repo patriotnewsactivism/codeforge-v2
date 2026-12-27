@@ -457,14 +457,7 @@ export function DashboardPage() {
                   id="repo-url"
                   placeholder="https://github.com/owner/repo  or  owner/repo"
                   value={repoUrl}
-                  onChange={e => {
-                    setRepoUrl(e.target.value);
-                    // Auto-fill name from URL
-                    const parsed = parseRepo(e.target.value);
-                    if (parsed && !importName) {
-                      setImportName(parsed.split("/")[1] ?? "");
-                    }
-                  }}
+                  onChange={e => setRepoUrl(e.target.value)}
                   autoFocus
                 />
               </div>
@@ -472,7 +465,9 @@ export function DashboardPage() {
                 <Label htmlFor="import-name">Project name (optional)</Label>
                 <Input
                   id="import-name"
-                  placeholder="Auto-detected from repo"
+                  placeholder={
+                    parseRepo(repoUrl)?.split("/")[1] ?? "Auto-detected from repo"
+                  }
                   value={importName}
                   onChange={e => setImportName(e.target.value)}
                 />
