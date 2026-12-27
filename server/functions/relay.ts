@@ -118,6 +118,7 @@ const PLATFORM_ENV_FOR_PROVIDER: Record<string, string> = {
   openrouter: "OPENROUTER_API_KEY",
   azure: "AZURE_OPENAI_API_KEY",
   kilocode: "KILOCODE_API_KEY",
+  nvidia: "NVIDIA_API_KEY",
   mistral: "MISTRAL_API_KEY",
   github: "GITHUB_TOKEN_4",
   cohere: "COHERE_API_KEY",

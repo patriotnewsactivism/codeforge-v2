@@ -33,6 +33,7 @@ export interface ModelConfig {
     | "openrouter"
     | "azure"
     | "kilocode"
+    | "nvidia"
     | "mistral"
     | "github"
     | "cohere";
@@ -356,6 +357,27 @@ export const MODELS: Record<string, ModelConfig> = {
     maxTokens: 8192,
     tier: "balanced",
   },
+  // NVIDIA Build (build.nvidia.com), OpenAI-compatible. Requires NVIDIA_API_KEY.
+  "nvidia-nemotron-lightning": {
+    id: "nvidia-nemotron-lightning",
+    name: "Nemotron 3.5 Lightning (NVIDIA)",
+    provider: "nvidia",
+    apiModel: "nvidia/nemotron-3.5-lightning-30b-a3b",
+    inputCostPer1M: 0,
+    outputCostPer1M: 0,
+    maxTokens: 8192,
+    tier: "balanced",
+  },
+  "nvidia-qwen4": {
+    id: "nvidia-qwen4",
+    name: "Qwen4 35B (NVIDIA)",
+    provider: "nvidia",
+    apiModel: "qwen/qwen4-35b-a3b",
+    inputCostPer1M: 0,
+    outputCostPer1M: 0,
+    maxTokens: 8192,
+    tier: "strong",
+  },
   "kilocode-qwen3-coder": {
     id: "kilocode-qwen3-coder",
     name: "Kilo Auto (Free)",
@@ -483,6 +505,8 @@ function getBaseUrl(provider: ModelConfig["provider"]): string {
       return "https://openrouter.ai/api/v1";
     case "azure":
       return process.env.AZURE_OPENAI_ENDPOINT ?? "";
+    case "nvidia":
+      return "https://integrate.api.nvidia.com/v1";
     case "kilocode":
       // kilocode.ai migrated to kilo.ai (confirmed 2026-07-19: old host now
       // 308-redirects here). Old host was silently eating every KiloCode
@@ -518,6 +542,7 @@ const PROVIDER_KEY_MAP: Record<ModelConfig["provider"], string> = {
   openrouter: "openrouter",
   azure: "openai",
   kilocode: "kilocode",
+  nvidia: "nvidia",
   mistral: "mistral",
   github: "github",
   cohere: "cohere",
@@ -573,6 +598,8 @@ function getApiKey(
       return process.env.AZURE_OPENAI_API_KEY ?? "";
     case "kilocode":
       return process.env.KILOCODE_API_KEY ?? "";
+    case "nvidia":
+      return process.env.NVIDIA_API_KEY ?? "";
     case "mistral":
       return process.env.MISTRAL_API_KEY ?? "";
     case "github":
@@ -882,6 +909,9 @@ export async function callAIWithFallback(
     // mistral-codestral RE-ADDED 2026-07-26: Don rotated a fresh MISTRAL_API_KEY
     // same-day, confirmed live via direct completion call (codestral-latest,
     // real "OK!" response) before re-adding.
+    "nvidia-nemotron-lightning",
+    "nvidia-qwen4",
+    "kilocode-qwen3-coder",
     "mistral-codestral",
     "github-gpt-4.1",
     "github-codestral",
