@@ -35,3 +35,19 @@ describe("generated api object", () => {
     expect(modules.length).toBeGreaterThan(50);
   });
 });
+
+describe("refused project loads", () => {
+  it("returns null for a project the account cannot open, so the page can say so", async () => {
+    const realFetch = globalThis.fetch;
+    globalThis.fetch = async () =>
+      new Response(JSON.stringify({ error: "Not found" }), { status: 403 });
+    try {
+      const { backend } = await import("./api");
+      const ref = (module: string, name: string) => ({ module, name }) as never;
+      expect(await backend.query(ref("projects", "get"), {})).toBeNull();
+      expect(await backend.query(ref("files", "listByProject"), {})).toBeUndefined();
+    } finally {
+      globalThis.fetch = realFetch;
+    }
+  });
+});

@@ -195,6 +195,8 @@ class BackendClient {
         this.warned.add(key);
         console.warn(`[backend] query ${path} failed: ${error?.message}`);
       }
+      // A refused project is an answer, not a load in progress.
+      if (path === "projects.get" && error?.message === "Not found") return null;
       return undefined;
     }
   }
