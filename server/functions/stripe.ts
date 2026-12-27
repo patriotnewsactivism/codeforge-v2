@@ -49,6 +49,7 @@ const PLAN_PRICES: Record<
 export const createCheckoutSession = action({
   args: {
     plan: v.union(v.literal("pro"), v.literal("power")),
+    // Accepted from older pages but ignored: the server knows who is buying.
     userId: v.optional(v.string()),
     email: v.optional(v.string()),
   },
@@ -57,7 +58,10 @@ export const createCheckoutSession = action({
     sessionId: v.string(),
     plan: v.string(),
   }),
-  handler: async (_ctx, args) => {
+  handler: async (ctx, args) => {
+    const buyer = await ctx.runQuery(api.auth.currentUser, {});
+    if (!buyer?._id) throw new Error("Sign in to buy a plan");
+
     const stripeKey = process.env.STRIPE_SECRET_KEY;
     if (!stripeKey) throw new Error("STRIPE_SECRET_KEY not configured");
 
@@ -72,13 +76,13 @@ export const createCheckoutSession = action({
       success_url: `${APP_URL}/dashboard?checkout=success&plan=${args.plan}`,
       cancel_url: `${APP_URL}/pricing?checkout=cancelled`,
       allow_promotion_codes: "true",
+      // This account sells directly; Managed Payments rejects the card-only list.
+      "managed_payments[enabled]": "false",
     });
 
-    if (args.email) params.set("customer_email", args.email);
-    if (args.userId) {
-      params.set("metadata[userId]", args.userId);
-      params.set("metadata[plan]", args.plan);
-    }
+    if (buyer.email) params.set("customer_email", buyer.email);
+    params.set("metadata[userId]", String(buyer._id));
+    params.set("metadata[plan]", args.plan);
 
     const res = await fetch("https://api.stripe.com/v1/checkout/sessions", {
       method: "POST",
