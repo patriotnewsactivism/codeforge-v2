@@ -808,6 +808,11 @@ export async function callAI(
     );
   }
 
+  // Calls on the platform's keys count against the daily caps.
+  if (!(options.callerPlan === "lifetime" && options.userKeys)) {
+    (globalThis as any).codeforgeAiGate?.();
+  }
+
   const headers: Record<string, string> = {
     "Content-Type": "application/json",
     Authorization: `Bearer ${apiKey}`,
@@ -952,6 +957,7 @@ export async function callAIWithFallback(
       });
       return { ...response, modelUsed: modelId };
     } catch (err) {
+      if (err instanceof Error && err.name === "BudgetError") throw err;
       const msg = err instanceof Error ? err.message : String(err);
       errors.push(`${modelId}: ${msg}`);
 

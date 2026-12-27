@@ -29,6 +29,8 @@ export async function startServer(extraEnv = {}) {
       API_PORT: "0",
       API_DATA_FILE: dataFile,
       BACKEND_WATCH: "0",
+      SIGNUPS_PER_IP_DAY: "1000",
+      SIGNUPS_PER_DAY: "1000",
       ...extraEnv,
     },
     stdio: ["ignore", "pipe", "pipe"],

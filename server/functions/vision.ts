@@ -38,6 +38,7 @@ export const analyzeScreenshot = action({
       ? imageBase64.split(";")[0].split(":")[1]
       : "image/png";
 
+    (globalThis as any).codeforgeAiGate?.();
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: {

@@ -38,6 +38,7 @@
  *   (consumed by the ported function modules, see server/README.md)
  */
 import crypto from "node:crypto";
+import { createBudget, RESERVED_EMAILS } from "./runtime/budget.js";
 import fs from "node:fs";
 import http from "node:http";
 import path from "node:path";
@@ -85,6 +86,8 @@ loadEnvFile(path.join(ROOT, ".env"));
 
 // ─── State ──────────────────────────────────────────────────────
 const store = new Store(DATA_FILE);
+const budget = createBudget(store);
+globalThis.codeforgeAiGate = () => budget.consumeAiCall();
 let registry = {};
 let httpRoutes = [];
 let loadError = null;
@@ -172,6 +175,10 @@ const tokenFrom = (req) => {
   if (header.toLowerCase().startsWith("bearer ")) return header.slice(7).trim();
   return req.headers["x-auth-token"] || null;
 };
+
+// The last X-Forwarded-For entry is the one our own proxy added.
+const clientIp = (req) =>
+  String(req.headers["x-forwarded-for"] || "").split(",").pop().trim() || req.socket.remoteAddress || "unknown";
 
 // ─── SSE ────────────────────────────────────────────────────────
 const sseClients = new Set();
@@ -338,7 +345,7 @@ async function fetchOAuthProfile(provider, accessToken) {
       });
       if (emailsRes.ok) {
         const emails = await emailsRes.json();
-        email = (emails.find((e) => e.primary && e.verified) || emails.find((e) => e.verified) || emails[0])?.email || null;
+        email = (emails.find((e) => e.primary && e.verified) || emails.find((e) => e.verified))?.email || null;
       }
     }
     if (!email) throw new Error("GitHub account has no visible email address");
@@ -388,6 +395,7 @@ async function handleOAuthCallback(req, res, provider) {
     if (user) {
       store.patch(user._id, patch);
     } else {
+      budget.consumeSignup(clientIp(req));
       const userId = store.insert("users", { email, name: profile.name, image: profile.image, ...patch });
       user = store.get(userId);
     }
@@ -474,6 +482,7 @@ async function handleAuth(req, res, action) {
     }
     let user = findUserByEmail(email);
     if (!user) {
+      budget.consumeSignup(clientIp(req));
       const userId = store.insert("users", {
         email,
         name: body.name || email.split("@")[0],
@@ -533,6 +542,10 @@ async function handleAuth(req, res, action) {
     }
     const existing = findUserByEmail(email);
     if (existing) return json(res, 400, { error: "An account with this email already exists" });
+    if (RESERVED_EMAILS.has(email)) {
+      return json(res, 403, { error: "This address can only be used with a verified sign-in" });
+    }
+    budget.consumeSignup(clientIp(req));
     const userId = store.insert("users", {
       email,
       name: body.name || email.split("@")[0],
@@ -583,7 +596,7 @@ async function handleFunction(req, res, kind) {
   try {
     const args = body.args ?? {};
     authorize({ store, registry, ref, args, identity });
-    const result = await invokeFunction({ store, registry, ref, args, identity });
+    const result = await budget.runAs(identity, () => invokeFunction({ store, registry, ref, args, identity }));
     if (kind !== "query") broadcastChange();
     return json(res, 200, { result });
   } catch (error) {
@@ -614,9 +627,8 @@ async function handleHttpAction(req, res, pathname) {
   const body = req.method === "GET" || req.method === "HEAD" ? undefined : await readBody(req);
   try {
     const request = new Request(url, { method: req.method, headers: req.headers, body });
-    const response = await route.handler(
-      createContext({ store, registry, identity }),
-      request,
+    const response = await budget.runAs(identity, () =>
+      route.handler(createContext({ store, registry, identity }), request),
     );
     const headers = Object.fromEntries(response.headers.entries());
     res.writeHead(response.status, headers);
@@ -703,7 +715,8 @@ const server = http.createServer(async (req, res) => {
     return json(res, 404, { error: "Not found" });
   } catch (error) {
     console.error("[backend] request failed:", error);
-    if (!res.headersSent) json(res, 500, { error: error?.message || String(error) });
+    const status = error?.name === "BudgetError" ? 429 : 500;
+    if (!res.headersSent) json(res, status, { error: error?.message || String(error) });
     else res.end();
   }
 });
