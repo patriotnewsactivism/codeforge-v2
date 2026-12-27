@@ -665,6 +665,7 @@ function extractToolCall(rawResponse: string): ToolCall | null {
   return null;
 }
 
+const WRITE_TOOLS = new Set(["create_file", "edit_file", "delete_file"]);
 const MAX_PATH_CHARS = 12_000;
 const MAX_READ_CHARS = 16_000;
 const MAX_HISTORY_CHARS = 48_000;
@@ -806,6 +807,7 @@ Rules:
   let consecutiveParseFailures = 0;
   let unreadPending = false; // a reply was dropped and nothing saved since
   let resendAsked = false;
+  let changeAsked = false;
   let finished = false;
   let stopReason = `it used all ${MAX_TURNS} turns`;
   let finalSummary = `${agentName} completed: ${task}`;
@@ -990,6 +992,32 @@ Rules:
         });
         lastToolCallKey = "";
         continue;
+      }
+      // Nothing saved by anyone in this mission: ask once before accepting.
+      if (!changeAsked && turn < MAX_TURNS - 1) {
+        const calls = await ctx.runQuery(api.engine.listToolCalls, {
+          projectId,
+          missionId,
+        });
+        const saved = calls.some(
+          (c: any) => c.status === "done" && WRITE_TOOLS.has(c.tool),
+        );
+        if (!saved) {
+          changeAsked = true;
+          lastToolCallKey = "";
+          const how = toolList(role, "- edit_file:")
+            ? "make it now with edit_file or create_file"
+            : 'you cannot edit files yourself: call spawn_agent with role "coder" and state the file, the problem and the exact change';
+          conversationHistory.push({
+            role: "assistant",
+            content: JSON.stringify(toolCall),
+          });
+          conversationHistory.push({
+            role: "user",
+            content: `No file in this project has been changed. If the task needs a change, ${how}. If no change is needed, call complete_task again and say so.`,
+          });
+          continue;
+        }
       }
       if (fileWriteCount > 0) {
         const broken = await findBrokenImports(ctx, projectId);

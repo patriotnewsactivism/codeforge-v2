@@ -62,3 +62,26 @@ test("agents see whole files, only their own tools, and get one chance after a r
   assert.doesNotMatch(out, /did not finish/);
   fs.rmSync(log, { force: true });
 });
+
+test("a lead that claims done with nothing changed is sent to delegate", async () => {
+  const claim = call("complete_task", { summary: "Fixed script.js." });
+  const { out, script } = await mission(
+    [
+      claim,
+      call("spawn_agent", { role: "coder", task: "set x to 2 in script.js" }),
+      call("edit_file", { path: "script.js", content: "let x = 2;" }),
+      call("complete_task", { summary: "Edited." }),
+      claim,
+    ],
+    { role: "orchestrator" },
+  );
+  assert.equal(script, "let x = 2;");
+  assert.match(out, /Mission complete/);
+});
+
+test("a task that needs no change can still finish", async () => {
+  const none = call("complete_task", { summary: "Nothing needs changing." });
+  const { out } = await mission([none], { role: "orchestrator" });
+  assert.match(out, /no files were changed/);
+  assert.doesNotMatch(out, /did not finish/);
+});
