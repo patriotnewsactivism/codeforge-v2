@@ -7,7 +7,7 @@
  *
  * Steps:
  *   1. Parse the GitHub URL → owner/repo/branch
- *   2. Import all code files (up to 250 files, <100KB each)
+ *   2. Import code files (up to 500, <100KB each; tool folders skipped)
  *   3. Architect agent reads structure → generates a PROJECT_BRIEF.md
  *   4. RAG index built from imported files (for semantic search)
  *   5. Tech stack auto-detected → cross-project insights injected
@@ -133,6 +133,7 @@ export const importRepo = action({
     detectedStack: v.array(v.string()),
     brief: v.string(),
     success: v.boolean(),
+    omitted: v.optional(v.string()),
     error: v.optional(v.string()),
   }),
   handler: async (
@@ -144,6 +145,7 @@ export const importRepo = action({
     detectedStack: string[];
     brief: string;
     success: boolean;
+    omitted?: string;
     error?: string;
   }> => {
     // ── Parse repo URL ────────────────────────────────────────────────────
@@ -338,7 +340,7 @@ Be specific and technical. This is for AI agents, not humans. Mention exact file
         agentId: "repo-import",
         agentName: "📦 Repo Import",
         type: "complete",
-        content: `✅ ${repoFullName} is ready. ${importResult.filesImported} files imported, PROJECT_BRIEF.md generated. Start giving orders!`,
+        content: `✅ ${repoFullName} is ready. ${importResult.filesImported} files imported, PROJECT_BRIEF.md generated. ${importResult.omitted ?? ""} Start giving orders!`,
         isStreaming: false,
       });
 
@@ -348,6 +350,7 @@ Be specific and technical. This is for AI agents, not humans. Mention exact file
         detectedStack,
         brief,
         success: true,
+        omitted: importResult.omitted,
       };
     } catch (err) {
       const error = err instanceof Error ? err.message : String(err);

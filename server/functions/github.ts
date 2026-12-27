@@ -2,6 +2,7 @@ import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { api } from "./_generated/api";
 import { action, mutation, query } from "./_generated/server";
+import { decodeBase64, encodeBase64, selectImportFiles } from "./lib/importSelect";
 
 // GitHub API helper
 async function githubFetch(
@@ -264,45 +265,8 @@ export const importRepo = action({
         truncated: boolean;
       };
 
-      // Filter out large files, binary files, node_modules, etc.
-      const skipPatterns = [
-        /node_modules\//,
-        /\.git\//,
-        /dist\//,
-        /build\//,
-        /\.next\//,
-        /\.cache\//,
-        /package-lock\.json$/,
-        /yarn\.lock$/,
-        /bun\.lockb$/,
-        /\.woff2?$/,
-        /\.ttf$/,
-        /\.eot$/,
-        /\.ico$/,
-        /\.png$/,
-        /\.jpg$/,
-        /\.jpeg$/,
-        /\.gif$/,
-        /\.svg$/,
-        /\.mp[34]$/,
-        /\.webp$/,
-        /\.pdf$/,
-        /\.zip$/,
-        /\.tar$/,
-        /\.gz$/,
-      ];
-
-      const MAX_FILE_SIZE = 100_000; // 100KB max per file
-      const MAX_FILES = 200; // Limit total files
-
-      const filteredTree = data.tree
-        .filter(item => {
-          if (skipPatterns.some(p => p.test(item.path))) return false;
-          if (item.type === "blob" && (item.size || 0) > MAX_FILE_SIZE)
-            return false;
-          return true;
-        })
-        .slice(0, MAX_FILES);
+      const picked = selectImportFiles(data.tree.filter(i => i.type === "blob"));
+      const filteredTree = picked.selected;
 
       // Collect folders
       const folders = new Set<string>();
@@ -355,7 +319,7 @@ export const importRepo = action({
               };
               let content = "";
               if (fileJson.content) {
-                content = atob(fileJson.content.replace(/\n/g, ""));
+                content = decodeBase64(fileJson.content);
               }
               return {
                 path: item.path,
@@ -434,7 +398,7 @@ export const commitFile = action({
           method: "PUT",
           body: JSON.stringify({
             message,
-            content: btoa(content),
+            content: encodeBase64(content),
             branch: branch || "main",
             ...(fileSha ? { sha: fileSha } : {}),
           }),

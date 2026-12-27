@@ -2,6 +2,11 @@ import { v } from "convex/values";
 import JSZip from "jszip";
 import { api } from "./_generated/api";
 import { action, mutation, query } from "./_generated/server";
+import {
+  decodeBase64,
+  describeOmissions,
+  selectImportFiles,
+} from "./lib/importSelect";
 
 declare const process: { env: Record<string, string | undefined> };
 
@@ -337,6 +342,7 @@ export const importFromGitHub = action({
   returns: v.object({
     success: v.boolean(),
     filesImported: v.number(),
+    omitted: v.optional(v.string()),
     error: v.optional(v.string()),
   }),
   handler: async (ctx, args) => {
@@ -393,41 +399,8 @@ export const importFromGitHub = action({
         useZipFallback = true;
       }
 
-      const CODE_EXTENSIONS = [
-        ".ts",
-        ".tsx",
-        ".js",
-        ".jsx",
-        ".css",
-        ".scss",
-        ".html",
-        ".json",
-        ".md",
-        ".mdx",
-        ".py",
-        ".go",
-        ".rs",
-        ".toml",
-        ".yaml",
-        ".yml",
-        ".sh",
-        ".env.example",
-        ".prisma",
-        ".graphql",
-        ".sql",
-        ".swift",
-        ".kt",
-        ".rb",
-        ".php",
-        ".c",
-        ".cpp",
-        ".h",
-        ".vue",
-        ".svelte",
-        ".astro",
-      ];
-
       let imported = 0;
+      let omitted = "";
 
       if (useZipFallback) {
         // Emit a thought to let user know we are falling back to ZIP
@@ -454,37 +427,22 @@ export const importFromGitHub = action({
         const arrayBuffer = await zipRes.arrayBuffer();
         const zip = await JSZip.loadAsync(arrayBuffer);
 
+        const entries = Object.entries(zip.files)
+          .filter(([p, f]) => !f.dir && p.split("/").length > 1)
+          // Strip the "repo-name-branch/" folder the archive adds.
+          .map(([p, file]) => ({
+            path: p.split("/").slice(1).join("/"),
+            file,
+            size: (file as any)._data?.uncompressedSize as number | undefined,
+          }));
+        const picked = selectImportFiles(entries);
+        omitted = describeOmissions(picked);
         const filesToImport: Array<{ path: string; content: string }> = [];
-
-        for (const [relativePath, file] of Object.entries(zip.files)) {
-          if (file.dir) continue;
-
-          // Strip repo prefix (first segment of folder in archive, e.g. "repo-name-main/")
-          const parts = relativePath.split("/");
-          if (parts.length <= 1) continue;
-          const cleanedPath = parts.slice(1).join("/");
-
-          // Check extensions & lockfile exclusions
-          const matchesExtension = CODE_EXTENSIONS.some(ext =>
-            cleanedPath.endsWith(ext),
-          );
-          const isNodeModules = cleanedPath.includes("node_modules");
-          const isGit = cleanedPath.includes(".git");
-          const isLockFile =
-            cleanedPath.includes("package-lock.json") ||
-            cleanedPath.includes("bun.lock") ||
-            cleanedPath.includes("yarn.lock");
-
-          if (matchesExtension && !isNodeModules && !isGit && !isLockFile) {
-            const content = await file.async("string");
-            if (content.length < 100_000) {
-              filesToImport.push({ path: cleanedPath, content });
-            }
-          }
+        for (const { path, file } of picked.selected) {
+          filesToImport.push({ path, content: await file.async("string") });
         }
 
-        // Import up to 500 files for smart context
-        for (const file of filesToImport.slice(0, 500)) {
+        for (const file of filesToImport) {
           const parts = file.path.split("/");
           const name = parts[parts.length - 1];
 
@@ -512,19 +470,15 @@ export const importFromGitHub = action({
         }
       } else {
         // Tree API flow
-        const codeFiles = treeData.tree.filter(
-          (f: any) =>
-            f.type === "blob" &&
-            (f.size ?? 0) < 100_000 &&
-            CODE_EXTENSIONS.some(ext => f.path.endsWith(ext)) &&
-            !f.path.includes("node_modules") &&
-            !f.path.includes(".git") &&
-            !f.path.includes("package-lock.json") &&
-            !f.path.includes("bun.lock") &&
-            !f.path.includes("yarn.lock"),
+        const picked = selectImportFiles<{ path: string; url: string; size?: number }>(
+          treeData.tree.filter((f: any) => f.type === "blob"),
         );
+        omitted = describeOmissions(picked);
+        if (treeData.truncated) {
+          omitted = `GitHub returned only part of the file list, so some files are missing. ${omitted}`;
+        }
 
-        for (const file of codeFiles.slice(0, 500)) {
+        for (const file of picked.selected) {
           const contentRes = await fetch(file.url, { headers: ghHeaders });
           const contentData = (await contentRes.json()) as {
             content: string;
@@ -532,7 +486,7 @@ export const importFromGitHub = action({
           };
           let content = "";
           if (contentData.encoding === "base64") {
-            content = atob(contentData.content.replace(/\n/g, ""));
+            content = decodeBase64(contentData.content);
           } else {
             content = contentData.content;
           }
@@ -574,7 +528,7 @@ export const importFromGitHub = action({
         // non-fatal — project was created successfully
       }
 
-      return { success: true, filesImported: imported };
+      return { success: true, filesImported: imported, omitted };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       return { success: false, filesImported: 0, error: msg };

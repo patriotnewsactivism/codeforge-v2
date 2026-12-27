@@ -150,6 +150,8 @@ export function DashboardPage() {
 
       setImportStatus("done");
       setImportMsg(`Imported ${result.filesImported} files successfully`);
+      // A toast outlives the jump to the editor, so the gaps stay visible.
+      if (result.omitted) toast.warning(result.omitted, { duration: 30_000 });
 
       setTimeout(() => {
         closeModal();
@@ -480,7 +482,8 @@ export function DashboardPage() {
                 <p>
                   Code files up to 100KB each — TypeScript, JavaScript, Python,
                   Go, Rust, CSS, HTML, JSON, Markdown, and 20+ more extensions.
-                  Up to 250 files. Excludes node_modules and .git.
+                  Up to 500 files. Tool and build folders are skipped, and you are told
+                  what was left out.
                 </p>
               </div>
             </div>
