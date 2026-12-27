@@ -112,7 +112,7 @@ type MobileView = "files" | "editor" | "preview" | "panel";
 // unrecoverable "Server Error" instead of a normal not-found state. Validate
 // the shape client-side first so we can "skip" the queries and show a clean
 // "invalid project link" message instead of ever sending a bad ID to Convex.
-const VALID_CONVEX_ID = /^[a-z0-9]+$/i;
+const VALID_CONVEX_ID = /^(?:[a-z]+:)?[a-z0-9]+$/i;
 
 export function IDEPage() {
   const { projectId } = useParams<{ projectId: string }>();

@@ -16,7 +16,7 @@ const AMBER = "#fbbf24";
 const MUTED = "oklch(0.55 0.02 260)";
 const INK = "oklch(0.13 0.02 260)";
 
-const VALID_CONVEX_ID = /^[a-z0-9]+$/i;
+const VALID_CONVEX_ID = /^(?:[a-z]+:)?[a-z0-9]+$/i;
 
 type SubtaskStatus = "done" | "running" | "healed" | "queued";
 interface Subtask {
