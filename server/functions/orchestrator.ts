@@ -20,6 +20,7 @@ import {
   internalMutation,
   query,
 } from "./_generated/server";
+import { DID_NOT_FINISH } from "./lib/missionReport";
 import { callAIWithFallback, getModelForRole } from "./ai";
 import { resolveByok } from "./lib/byok";
 import { type AgentCapability, selectProvider } from "./providers/types";
@@ -399,11 +400,12 @@ export const dispatchTasks = internalAction({
       const taskPrompt = `[ORCHESTRATOR TASK: ${task.title}]\n\nRole: ${task.role}\nType: ${task.type}\n\nDescription:\n${task.description}\n\nExpected files: ${task.files.join(", ")}\n\nAcceptance criteria:\n${task.acceptanceCriteria.map(c => `- ${c}`).join("\n")}\n\nImplement this task completely.`;
 
       try {
-        await ctx.runAction(api.engine.runMission, {
+        const report: string = await ctx.runAction(api.engine.runMission, {
           projectId: args.projectId,
           prompt: taskPrompt,
           role: task.role,
         });
+        if (report.startsWith(DID_NOT_FINISH)) throw new Error(report);
 
         // Mark task done
         await ctx.runMutation(selfInternal.orchestrator.markTaskDone, {

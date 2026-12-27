@@ -20,6 +20,7 @@ import {
   mutation,
   query,
 } from "./_generated/server";
+import { DID_NOT_FINISH } from "./lib/missionReport";
 
 // Self-references for pre-codegen compatibility
 const selfInternal = internal as any;
@@ -228,11 +229,12 @@ export const schedulerTick = internalAction({
 
         // Execute via engine
         try {
-          await ctx.runAction(api.engine.runMission, {
+          const report: string = await ctx.runAction(api.engine.runMission, {
             projectId,
             prompt: task.task,
             role: task.role ?? "coder",
           });
+          if (report.startsWith(DID_NOT_FINISH)) throw new Error(report);
 
           // Mark done
           await ctx.runMutation(api.tasks.updateTask, {

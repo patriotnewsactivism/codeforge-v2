@@ -14,11 +14,30 @@ export const encodeBase64 = (text: string): string =>
 
 /** Folders holding tool state or build output, not the project's own source. */
 const SKIP_DIRS = new Set([
-  "node_modules", "dist", "dist-server", "build", "coverage", "vendor",
-  ".git", ".next", ".cache", ".local", ".codex", ".kilo", ".claude",
-  ".cursor", ".agents", ".replit-cache", ".repo-finisher",
+  "node_modules",
+  "dist",
+  "dist-server",
+  "build",
+  "coverage",
+  "vendor",
+  ".git",
+  ".next",
+  ".cache",
+  ".local",
+  ".codex",
+  ".kilo",
+  ".claude",
+  ".cursor",
+  ".agents",
+  ".replit-cache",
+  ".repo-finisher",
 ]);
-const LOCK_FILES = new Set(["package-lock.json", "yarn.lock", "bun.lock", "pnpm-lock.yaml"]);
+const LOCK_FILES = new Set([
+  "package-lock.json",
+  "yarn.lock",
+  "bun.lock",
+  "pnpm-lock.yaml",
+]);
 const EXTENSIONS =
   /\.(ts|tsx|js|jsx|mjs|cjs|css|scss|html|json|md|mdx|py|go|rs|toml|yaml|yml|sh|prisma|graphql|sql|swift|kt|rb|php|c|cpp|h|vue|svelte|astro)$/i;
 const DOTFILES = new Set([".env.example", ".gitignore", ".nvmrc"]);
@@ -29,14 +48,20 @@ function priority(path: string): number {
   const name = parts.at(-1)!;
   if (/\.(md|mdx)$/i.test(name) || parts[0] === "docs") return 3;
   if (parts.length === 1) return 0;
-  if (parts.some(p => p === "test" || p === "tests" || p === "__tests__")) return 2;
+  if (parts.some(p => p === "test" || p === "tests" || p === "__tests__"))
+    return 2;
   return 1;
 }
 
 export function selectImportFiles<T extends { path: string; size?: number }>(
   files: T[],
   max = MAX_IMPORT_FILES,
-): { selected: T[]; toolFiles: number; tooLarge: string[]; overLimit: string[] } {
+): {
+  selected: T[];
+  toolFiles: number;
+  tooLarge: string[];
+  overLimit: string[];
+} {
   let toolFiles = 0;
   const tooLarge: string[] = [];
   const wanted = files.filter(f => {
@@ -54,7 +79,10 @@ export function selectImportFiles<T extends { path: string; size?: number }>(
     }
     return true;
   });
-  wanted.sort((a, b) => priority(a.path) - priority(b.path) || a.path.localeCompare(b.path));
+  wanted.sort(
+    (a, b) =>
+      priority(a.path) - priority(b.path) || a.path.localeCompare(b.path),
+  );
   return {
     selected: wanted.slice(0, max),
     toolFiles,
@@ -73,9 +101,13 @@ export function describeOmissions(r: {
     paths.slice(0, 5).join(", ") + (paths.length > 5 ? ", …" : "");
   const notes: string[] = [];
   if (r.overLimit.length)
-    notes.push(`${r.overLimit.length} files left out by the ${MAX_IMPORT_FILES}-file limit (${some(r.overLimit)}).`);
+    notes.push(
+      `${r.overLimit.length} files left out by the ${MAX_IMPORT_FILES}-file limit (${some(r.overLimit)}).`,
+    );
   if (r.tooLarge.length)
-    notes.push(`${r.tooLarge.length} files over 100 KB left out (${some(r.tooLarge)}).`);
+    notes.push(
+      `${r.tooLarge.length} files over 100 KB left out (${some(r.tooLarge)}).`,
+    );
   if (r.toolFiles)
     notes.push(`${r.toolFiles} files in tool or build folders skipped.`);
   return notes.join(" ");

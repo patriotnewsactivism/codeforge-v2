@@ -342,13 +342,16 @@ export function AgentPanel({ projectId }: AgentPanelProps) {
               {lastResult && !isRunning && (
                 <div
                   className={cn(
-                    "rounded border p-2 text-[10px] leading-relaxed",
+                    "rounded border p-2 text-[10px] leading-relaxed whitespace-pre-wrap",
                     lastResult.startsWith("Error:")
                       ? "border-red-500/20 bg-red-500/5 text-red-300"
-                      : "border-green-500/20 bg-green-500/5 text-green-300",
+                      : lastResult.startsWith("⚠️")
+                        ? "border-amber-500/20 bg-amber-500/5 text-amber-300"
+                        : "border-green-500/20 bg-green-500/5 text-green-300",
                   )}
                 >
-                  {lastResult.startsWith("Error:") ? (
+                  {lastResult.startsWith("Error:") ||
+                  lastResult.startsWith("⚠️") ? (
                     <AlertCircle className="h-3 w-3 inline mr-1" />
                   ) : (
                     <Check className="h-3 w-3 inline mr-1" />

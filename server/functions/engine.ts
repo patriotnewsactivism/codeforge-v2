@@ -14,6 +14,7 @@ import type { Id } from "./_generated/dataModel";
 import { action, mutation, query } from "./_generated/server";
 import { selectRoleForCategory } from "./agentRoles";
 import { callAIWithFallback, getModelForRole } from "./ai";
+import { buildMissionSummary, UNFINISHED_MARK } from "./lib/missionReport";
 import { resolveByok } from "./lib/byok";
 
 // ─── TOOL CALL SCHEMA ──────────────────────────────────────────────────────
@@ -404,6 +405,9 @@ async function executeTool(
           childModel,
           planLimits,
         );
+        if (childResult.startsWith(UNFINISHED_MARK)) {
+          throw new Error(`Agent ${role} did not finish. ${childResult}`);
+        }
         output = `Agent ${role} completed: ${childResult.slice(0, 300)}`;
         break;
       }
@@ -575,7 +579,32 @@ async function findBrokenImports(
  * AI response into a valid ToolCall, since models often wrap JSON in
  * markdown fences, add explanatory text, or produce slightly malformed output.
  */
+/** Models often put real line breaks and tabs inside JSON strings. */
+function escapeControlChars(text: string): string {
+  let inString = false;
+  let escaped = false;
+  let out = "";
+  for (const ch of text) {
+    if (inString && !escaped && ch < " ") {
+      out += JSON.stringify(ch).slice(1, -1);
+      continue;
+    }
+    if (ch === '"' && !escaped) inString = !inString;
+    escaped = inString && !escaped && ch === "\\";
+    out += ch;
+  }
+  return out;
+}
+
 function extractToolCall(rawResponse: string): ToolCall | null {
+  // Strategy 0: the whole reply, once raw control characters are escaped
+  try {
+    const parsed = JSON.parse(escapeControlChars(rawResponse.trim()));
+    if (parsed.tool && parsed.args !== undefined) return parsed as ToolCall;
+  } catch {
+    /* continue */
+  }
+
   // Strategy 1: Direct parse (clean JSON response)
   try {
     const parsed = JSON.parse(rawResponse.trim());
@@ -736,6 +765,10 @@ Rules:
   let turnsWithoutWrite = 0;
   let lastToolCallKey = "";
   let consecutiveParseFailures = 0;
+  let unreadPending = false; // a reply was dropped and nothing saved since
+  let resendAsked = false;
+  let finished = false;
+  let stopReason = `it used all ${MAX_TURNS} turns`;
   let finalSummary = `${agentName} completed: ${task}`;
 
   for (let turn = 0; turn < MAX_TURNS; turn++) {
@@ -811,6 +844,7 @@ Rules:
     }
 
     if (!rawResponse) {
+      stopReason = "the AI providers did not answer";
       break; // Abort loop if AI permanently failed
     }
 
@@ -819,9 +853,34 @@ Rules:
 
     if (!toolCall) {
       consecutiveParseFailures++;
+      unreadPending = true;
       conversationHistory.push({ role: "assistant", content: rawResponse });
+      // Record it, so the report and the activity log can show the loss.
+      const lostId = await ctx.runMutation(api.engine.createToolCall, {
+        projectId,
+        missionId,
+        agentId,
+        agentName,
+        tool: "unreadable_reply",
+        args: "{}",
+        status: "running",
+      });
+      await ctx.runMutation(api.engine.updateToolCall, {
+        toolCallId: lostId,
+        status: "error",
+        error: rawResponse.slice(0, 300),
+      });
+      await ctx.runMutation(api.agentThoughts.emit, {
+        projectId,
+        agentId,
+        agentName,
+        type: "error",
+        content: `Reply could not be read, so nothing was done: ${rawResponse.slice(0, 150)}`,
+        isStreaming: false,
+      });
 
       if (consecutiveParseFailures >= 3) {
+        stopReason = "three replies in a row could not be read";
         // After 3 consecutive parse failures, force-complete
         await ctx.runMutation(api.agentThoughts.emit, {
           projectId,
@@ -853,9 +912,10 @@ Rules:
         agentId,
         agentName,
         type: "warning",
-        content: "Repeated tool call detected — forcing task completion.",
+        content: "Repeated tool call detected — stopping the agent.",
         isStreaming: false,
       });
+      stopReason = `it repeated the same ${toolCall.tool} call`;
       break;
     }
     lastToolCallKey = toolKey;
@@ -864,6 +924,20 @@ Rules:
     // Only worth checking if this agent actually wrote files this mission —
     // a read-only/exploration task has nothing to break.
     if (toolCall.tool === "complete_task") {
+      if (unreadPending && !resendAsked) {
+        resendAsked = true;
+        conversationHistory.push({
+          role: "assistant",
+          content: JSON.stringify(toolCall),
+        });
+        conversationHistory.push({
+          role: "user",
+          content:
+            "Your earlier reply could not be read and was NOT applied. Send that change again as valid JSON before calling complete_task.",
+        });
+        lastToolCallKey = "";
+        continue;
+      }
       if (fileWriteCount > 0) {
         const broken = await findBrokenImports(ctx, projectId);
         if (broken.length > 0) {
@@ -892,6 +966,7 @@ Rules:
         }
       }
       finalSummary = (toolCall.args as any).summary ?? finalSummary;
+      finished = true;
       await ctx.runMutation(api.agentThoughts.emit, {
         projectId,
         agentId,
@@ -927,6 +1002,7 @@ Rules:
     ) {
       fileWriteCount++;
       turnsWithoutWrite = 0;
+      unreadPending = false;
     } else {
       turnsWithoutWrite++;
     }
@@ -969,6 +1045,9 @@ Rules:
     }
   }
 
+  if (!finished) {
+    return `${UNFINISHED_MARK} ${agentName} stopped because ${stopReason}. The task may be incomplete and no final report was written.`;
+  }
   return finalSummary;
 }
 
@@ -1072,11 +1151,28 @@ export const runMission = action({
         agentSequence: [agentRole],
         filesChanged,
         healCycles: 0,
-        success: !result.toLowerCase().includes("failed"),
+        success:
+          !result.startsWith(UNFINISHED_MARK) &&
+          !result.toLowerCase().includes("failed"),
       })
       .catch(err => console.error("[engine] autoLearn failed:", err));
 
-    return result;
+    // Chat passes a missionId and builds its own report. Everyone else gets
+    // the same report from here, so no screen shows an unchecked claim.
+    if (args.missionId) return result;
+    const calls = await ctx.runQuery(api.engine.listToolCalls, {
+      projectId: args.projectId,
+      missionId,
+      limit: 200,
+    });
+    const projectFiles = await ctx.runQuery(api.files.listByProject, {
+      projectId: args.projectId,
+    });
+    return buildMissionSummary({
+      result,
+      toolCalls: calls,
+      projectPaths: projectFiles.map((f: any) => f.path),
+    });
   },
 });
 
