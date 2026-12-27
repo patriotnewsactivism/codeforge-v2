@@ -31,6 +31,7 @@ const SKIP_DIRS = new Set([
   ".agents",
   ".replit-cache",
   ".repo-finisher",
+  ".migration-backup",
 ]);
 const LOCK_FILES = new Set([
   "package-lock.json",
