@@ -814,59 +814,29 @@ Reply in this exact format (no markdown, no fences):
       }
     }
 
-    // ── 8. AUTO-PUSH TO GITHUB ────────────────────────────────────────────────
+    // ── 8. NO AUTOMATIC PUSH ──────────────────────────────────────────────────
+    // Publishing is the user's decision, never an agent's.
     const successCount = results.filter(r => r.status === "done").length;
     const totalCount = results.length;
 
-    if (successCount > 0) {
-      try {
-        const project = await ctx.runQuery(api.projects.get, { projectId });
-        if (project?.githubRepo) {
-          await think(
-            ctx,
-            projectId,
-            "planner-agent",
-            "Planner",
-            "commit",
-            `Auto-pushing to ${project.githubRepo}...`,
-            true,
-          );
-
-          const branchName = `agent/${args.prompt
-            .slice(0, 40)
-            .toLowerCase()
-            .replace(/[^a-z0-9]+/g, "-")
-            .replace(/^-|-$/g, "")}`;
-          const pushResult = await ctx.runAction(api.git.pushToGitHub, {
-            projectId,
-            repoFullName: project.githubRepo,
-            branchName,
-            commitMessage: `feat(agent): ${args.prompt.slice(0, 72)}`,
-            createPR: true,
-            prTitle: args.prompt.slice(0, 100),
-            prBody: [
-              "## CodeForge Autonomous Agent Run",
-              "",
-              `**Task:** ${args.prompt}`,
-              `**Agents:** ${results.map(r => r.agentName).join(", ")}`,
-              `**Files changed:** ${[...allChangedFiles].join(", ")}`,
-            ].join("\n"),
-          });
-
-          await think(
-            ctx,
-            projectId,
-            "planner-agent",
-            "Planner",
-            "commit",
-            pushResult.success
-              ? `✓ Pushed to branch \`${branchName}\`${pushResult.prUrl ? ` — PR opened` : ""}`
-              : `⚠ Push skipped: ${pushResult.error}`,
-          );
-        }
-      } catch {
-        /* non-fatal */
-      }
+    if (allChangedFiles.size > 0) {
+      await think(
+        ctx,
+        projectId,
+        "planner-agent",
+        "Planner",
+        "commit",
+        `${allChangedFiles.size} file(s) changed in CodeForge. Nothing was pushed to GitHub. Review them, then push from the Git panel.`,
+      );
+    } else {
+      await think(
+        ctx,
+        projectId,
+        "planner-agent",
+        "Planner",
+        "commit",
+        "No files changed. Nothing was pushed to GitHub.",
+      );
     }
 
     await think(

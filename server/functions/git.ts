@@ -139,6 +139,18 @@ export const upsertBranch = mutation({
 
 // ─── ACTIONS ─────────────────────────────────────────────────────────────────
 
+/** fetch that throws with GitHub's own message when a call is refused. */
+async function mustSucceed(url: string, init: RequestInit): Promise<Response> {
+  const res = await fetch(url, init);
+  if (!res.ok) {
+    const body = (await res.json().catch(() => ({}))) as { message?: string };
+    throw new Error(
+      `GitHub refused (${res.status}): ${body.message ?? res.statusText}`,
+    );
+  }
+  return res;
+}
+
 // Push all project files to GitHub, creating a branch for this task
 export const pushToGitHub = action({
   args: {
@@ -159,6 +171,7 @@ export const pushToGitHub = action({
     prNumber: v.optional(v.number()),
     commitSha: v.optional(v.string()),
     error: v.optional(v.string()),
+    prError: v.optional(v.string()),
   }),
   handler: async (ctx, args) => {
     // Only ever the signed-in user's own GitHub token (OAuth or saved PAT).
@@ -191,13 +204,16 @@ export const pushToGitHub = action({
       const codeFiles = files.filter((f: any) => !f.isDirectory);
 
       // 2. Get default branch SHA
-      const repoRes = await fetch(apiBase, { headers: ghHeaders });
+      const repoRes = await mustSucceed(apiBase, { headers: ghHeaders });
       const repoData = (await repoRes.json()) as { default_branch: string };
       const defaultBranch = repoData.default_branch ?? "main";
 
-      const refRes = await fetch(`${apiBase}/git/refs/heads/${defaultBranch}`, {
-        headers: ghHeaders,
-      });
+      const refRes = await mustSucceed(
+        `${apiBase}/git/refs/heads/${defaultBranch}`,
+        {
+          headers: ghHeaders,
+        },
+      );
       const refData = (await refRes.json()) as { object: { sha: string } };
       const baseSha = refData.object?.sha;
       if (!baseSha) throw new Error(`Could not get SHA for ${defaultBranch}`);
@@ -205,7 +221,7 @@ export const pushToGitHub = action({
       // 3. Create blobs for each file
       const treeItems: GitHubFile[] = [];
       for (const file of codeFiles) {
-        const blobRes = await fetch(`${apiBase}/git/blobs`, {
+        const blobRes = await mustSucceed(`${apiBase}/git/blobs`, {
           method: "POST",
           headers: ghHeaders,
           body: JSON.stringify({ content: file.content, encoding: "utf-8" }),
@@ -220,7 +236,7 @@ export const pushToGitHub = action({
       }
 
       // 4. Create tree
-      const treeRes = await fetch(`${apiBase}/git/trees`, {
+      const treeRes = await mustSucceed(`${apiBase}/git/trees`, {
         method: "POST",
         headers: ghHeaders,
         body: JSON.stringify({ base_tree: baseSha, tree: treeItems }),
@@ -228,7 +244,7 @@ export const pushToGitHub = action({
       const treeData = (await treeRes.json()) as { sha: string };
 
       // 5. Create commit
-      const commitRes = await fetch(`${apiBase}/git/commits`, {
+      const commitRes = await mustSucceed(`${apiBase}/git/commits`, {
         method: "POST",
         headers: ghHeaders,
         body: JSON.stringify({
@@ -253,13 +269,13 @@ export const pushToGitHub = action({
       const branchExists = branchCheckRes.ok;
 
       if (branchExists) {
-        await fetch(`${apiBase}/git/refs/heads/${args.branchName}`, {
+        await mustSucceed(`${apiBase}/git/refs/heads/${args.branchName}`, {
           method: "PATCH",
           headers: ghHeaders,
           body: JSON.stringify({ sha: commitSha, force: false }),
         });
       } else {
-        await fetch(`${apiBase}/git/refs`, {
+        await mustSucceed(`${apiBase}/git/refs`, {
           method: "POST",
           headers: ghHeaders,
           body: JSON.stringify({
@@ -274,30 +290,35 @@ export const pushToGitHub = action({
       // 7. Optionally create PR
       let prUrl: string | undefined;
       let prNumber: number | undefined;
+      let prError: string | undefined;
 
-      if (args.createPR) {
-        const prRes = await fetch(`${apiBase}/pulls`, {
-          method: "POST",
-          headers: ghHeaders,
-          body: JSON.stringify({
-            title: args.prTitle ?? args.commitMessage,
-            body:
-              args.prBody ??
-              `Automated changes by CodeForge Agent\n\nCommit: ${commitSha}`,
-            head: args.branchName,
-            base: defaultBranch,
-          }),
-        });
-        const prData = (await prRes.json()) as {
-          html_url?: string;
-          number?: number;
-          errors?: unknown;
-        };
-        if (prData.html_url) {
-          prUrl = prData.html_url;
-          prNumber = prData.number;
+      if (args.createPR)
+        try {
+          const prRes = await mustSucceed(`${apiBase}/pulls`, {
+            method: "POST",
+            headers: ghHeaders,
+            body: JSON.stringify({
+              title: args.prTitle ?? args.commitMessage,
+              body:
+                args.prBody ??
+                `Automated changes by CodeForge Agent\n\nCommit: ${commitSha}`,
+              head: args.branchName,
+              base: defaultBranch,
+            }),
+          });
+          const prData = (await prRes.json()) as {
+            html_url?: string;
+            number?: number;
+            errors?: unknown;
+          };
+          if (prData.html_url) {
+            prUrl = prData.html_url;
+            prNumber = prData.number;
+          }
+        } catch (err) {
+          // The commit is on GitHub; only the pull request failed.
+          prError = err instanceof Error ? err.message : String(err);
         }
-      }
 
       // 8. Record in DB
       const changedPaths = codeFiles.map((f: any) => f.path);
@@ -321,7 +342,7 @@ export const pushToGitHub = action({
         status: prUrl ? "open" : "local",
       });
 
-      return { success: true, branchUrl, prUrl, prNumber, commitSha };
+      return { success: true, branchUrl, prUrl, prNumber, commitSha, prError };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);
       return { success: false, error: msg };

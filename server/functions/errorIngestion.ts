@@ -23,6 +23,7 @@ import {
   query,
 } from "./_generated/server";
 import { callAIWithFallback, getModelForRole } from "./ai";
+import { destructiveEdit } from "./lib/safeEdit";
 
 // ─── DB ──────────────────────────────────────────────────────────────────────
 
@@ -228,42 +229,30 @@ Output the complete fixed code block.`;
     });
 
     // ── Step 4: Apply fix to project file ────────────────────────────────
+    let applied = false;
     if (incident.affectedFile) {
       const file = await ctx.runQuery(api.files.getByPath, {
         projectId: args.projectId,
         path: incident.affectedFile,
       });
       if (file) {
+        const refused = destructiveEdit((file as any).content ?? "", fixCode);
+        if (refused) throw new Error(refused);
         await ctx.runMutation(api.files.updateContent, {
           fileId: (file as any)._id,
           content: fixCode,
         });
+        applied = true;
       }
     }
 
-    // ── Step 5: Open a PR via GitOps bridge ───────────────────────────────
-    let prUrl: string | undefined;
-    if (args.repoFullName) {
-      const branch = `fix/auto-${incident.errorType
-        .toLowerCase()
-        .replace(/[^a-z0-9]/g, "-")
-        .slice(0, 30)}-${Date.now()}`;
-      const pipelineResult = await ctx.runAction(api.gitops.launchPipeline, {
-        projectId: args.projectId,
-        repoFullName: args.repoFullName,
-        branchName: branch,
-        commitMessage: `fix: auto-patch ${incident.errorType} — ${incident.errorMessage.slice(0, 60)}`,
-        agentId: "error-ingestion-agent",
-      });
-      prUrl = pipelineResult.prUrl;
-    }
+    // No pull request from here: publishing is the user's decision.
 
-    const fixSummary = `Auto-fixed ${incident.errorType}: ${forensicResult.rootCause}`;
+    const fixSummary = `${applied ? "Auto-fixed" : "Analyzed, not changed:"} ${incident.errorType}: ${forensicResult.rootCause}`;
 
     await ctx.runMutation(api.errorIngestion.updateIncidentStatus, {
       incidentId: args.incidentId,
-      status: prUrl ? "pr_opened" : "resolved",
-      prUrl,
+      status: applied ? "resolved" : "new",
       fixSummary,
     });
 
@@ -272,11 +261,11 @@ Output the complete fixed code block.`;
       agentId: "error-ingestion",
       agentName: "🚨 Error Ingestion",
       type: "complete",
-      content: `✅ Auto-fix complete${prUrl ? ` — PR opened: ${prUrl}` : ""}.\n${fixSummary}`,
+      content: `${applied ? "✅ Fix applied in CodeForge." : "⚠️ No file was changed."} Nothing was pushed to GitHub.\n${fixSummary}`,
       isStreaming: false,
     });
 
-    return { success: true, prUrl, fixSummary };
+    return { success: true, fixSummary };
   },
 });
 
