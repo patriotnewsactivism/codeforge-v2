@@ -17,7 +17,7 @@ const ANONYMOUS = new Set([
   "previews.incrementViewCount",
 ]);
 
-const ID_PATTERN = /^[A-Za-z]+:\d+$/;
+const ID_PATTERN = /^[A-Za-z]+:[0-9a-z]+$/;
 
 export class AccessError extends Error {}
 

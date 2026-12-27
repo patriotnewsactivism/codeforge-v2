@@ -11,7 +11,12 @@ test("outsiders cannot reach private data, keys or plans", async () => {
     const alice = await signUp(baseUrl, "alice@test.local");
     const bob = await signUp(baseUrl, "bob@test.local");
     const aliceId = alice.user._id;
-    const projectId = (await call(baseUrl, "mutation", "projects.create", { name: "secret" }, alice.token)).payload.result;
+    // Ids are base36, so keep creating until this one contains a letter.
+    let projectId = "";
+    for (let i = 0; i < 40 && !/:.*[a-z]/.test(projectId); i++) {
+      projectId = (await call(baseUrl, "mutation", "projects.create", { name: "secret" }, alice.token)).payload.result;
+    }
+    assert.match(projectId, /:.*[a-z]/);
     assert.match(projectId, /^projects:/);
     const own = await call(baseUrl, "mutation", "files.create", { projectId, path: "a.txt", name: "a.txt", content: "PRIVATE", language: "text" }, alice.token);
     assert.equal(own.status, 200, JSON.stringify(own.payload));
