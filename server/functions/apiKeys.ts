@@ -15,7 +15,7 @@
 import { getAuthUserId } from "@convex-dev/auth/server";
 import { v } from "convex/values";
 import { api } from "./_generated/api";
-import { action, internalQuery, mutation, query } from "./_generated/server";
+import { action, internalMutation, internalQuery, mutation, query } from "./_generated/server";
 
 // ─── OBFUSCATION ─────────────────────────────────────────────────────────────
 // Simple XOR obfuscation — not cryptographic, but prevents plaintext storage
@@ -263,7 +263,7 @@ export const saveKey = action({
 });
 
 /** Internal upsert used by saveKey action */
-export const upsertKey = mutation({
+export const upsertKey = internalMutation({
   args: {
     userId: v.id("users"),
     provider: v.union(

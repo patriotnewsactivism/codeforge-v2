@@ -44,6 +44,7 @@ import path from "node:path";
 
 import { Store } from "./runtime/store.js";
 import { createContext, invokeFunction } from "./runtime/context.js";
+import { AccessError, authorize } from "./runtime/guard.js";
 import { buildRegistry } from "./runtime/load.js";
 
 const HERE = path.dirname(new URL(import.meta.url).pathname);
@@ -580,13 +581,16 @@ async function handleFunction(req, res, kind) {
 
   const started = Date.now();
   try {
-    const result = await invokeFunction({ store, registry, ref, args: body.args ?? {}, identity });
+    const args = body.args ?? {};
+    authorize({ store, registry, ref, args, identity });
+    const result = await invokeFunction({ store, registry, ref, args, identity });
     if (kind !== "query") broadcastChange();
     return json(res, 200, { result });
   } catch (error) {
     const message = error?.message || String(error);
     if (kind !== "query") console.error(`[backend] ${ref} failed:`, message);
-    return json(res, 400, { error: message });
+    const status = error instanceof AccessError && identity ? 403 : 400;
+    return json(res, status, { error: message });
   } finally {
     if (kind === "action" && Date.now() - started > 2000) {
       console.log(`[backend] ${ref} took ${Date.now() - started}ms`);

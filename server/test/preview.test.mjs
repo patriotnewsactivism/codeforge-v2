@@ -21,13 +21,12 @@ function seedTestPassword() {
 test("preview mode: test user is seeded and test sign-in works", async () => {
   const { baseUrl, stop } = await startServer({ IS_PREVIEW: "true" });
   try {
-    // Seeding also runs at startup in preview mode, so this call should
-    // report the user already exists — either way it must succeed.
+    // Seeding runs at startup in preview mode. The seeder is internal, so
+    // the public API must refuse to run it.
     const seeded = await api(baseUrl, "POST", "/api/action", {
       body: { path: "seedTestUser.seedTestUser", args: {} },
     });
-    assert.equal(seeded.status, 200, JSON.stringify(seeded.payload));
-    assert.equal(seeded.payload.result.success, true);
+    assert.notEqual(seeded.status, 200, JSON.stringify(seeded.payload));
 
     const signedIn = await api(baseUrl, "POST", "/api/auth/test/signIn", {
       body: { email: "agent-c96b4570@test.local", password: seedTestPassword() },

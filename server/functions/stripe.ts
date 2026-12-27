@@ -9,7 +9,7 @@
  */
 import { v } from "convex/values";
 import { api } from "./_generated/api";
-import { action, httpAction, mutation, query } from "./_generated/server";
+import { action, httpAction, internalMutation, internalQuery, mutation, query } from "./_generated/server";
 
 const APP_URL = process.env.APP_URL ?? "https://code.donmatthews.live";
 
@@ -58,7 +58,7 @@ export const createCheckoutSession = action({
     if (!planCfg) throw new Error(`Unknown plan: ${args.plan}`);
 
     const params = new URLSearchParams({
-      "payment_method_types[]": "card",
+      "allowed_payment_method_types[]": "card",
       "line_items[0][price]": planCfg.priceId,
       "line_items[0][quantity]": "1",
       mode: planCfg.mode,
@@ -213,7 +213,7 @@ export const stripeWebhook = httpAction(async (ctx, req) => {
 // getSubByCustomerId — query
 // ────────────────────────────────────────────────────────────────────────────
 
-export const getSubByCustomerId = query({
+export const getSubByCustomerId = internalQuery({
   args: { customerId: v.string() },
   handler: async (ctx, { customerId }) => {
     return await ctx.db
@@ -229,7 +229,7 @@ export const getSubByCustomerId = query({
 // upsertSubscription — mutation
 // ────────────────────────────────────────────────────────────────────────────
 
-export const upsertSubscription = mutation({
+export const upsertSubscription = internalMutation({
   args: {
     userId: v.id("users"),
     planKey: v.string(),

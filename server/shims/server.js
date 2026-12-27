@@ -9,8 +9,11 @@
  * setInterval in server.js), anyApi and componentsGeneric (used by the
  * generated api module).
  */
-const builder = (kind) => (definition = {}) => ({
+const builder =
+  (kind, internal = false) =>
+  (definition = {}) => ({
   __kind: kind,
+  __internal: internal,
   __isFunction: true,
   args: definition.args ?? {},
   returns: definition.returns,
@@ -20,9 +23,9 @@ const builder = (kind) => (definition = {}) => ({
 export const query = builder("query");
 export const mutation = builder("mutation");
 export const action = builder("action");
-export const internalQuery = builder("query");
-export const internalMutation = builder("mutation");
-export const internalAction = builder("action");
+export const internalQuery = builder("query", true);
+export const internalMutation = builder("mutation", true);
+export const internalAction = builder("action", true);
 
 export const httpAction = (handler) => ({ __kind: "http", __isFunction: true, handler });
 
